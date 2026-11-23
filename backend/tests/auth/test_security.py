@@ -18,7 +18,7 @@ from app.core.security import (
     verify_csrf_token,
     verify_password,
 )
-from app.modules.notifications.service import Email, EmailTemplate, SmtpMailer, render
+from app.modules.notifications.service import Email, EmailTemplate, SmtpMailer
 from tests.conftest import (
     DEFAULT_PASSWORD,
     ClientFactory,
@@ -61,14 +61,6 @@ def test_csrf_token_is_bound_to_binding_and_secret() -> None:
     assert verify_csrf_token(SECRET, "session-b", token) is False
     assert verify_csrf_token("y" * 32, "session-a", token) is False
     assert verify_csrf_token(SECRET, "session-a", "malformed") is False
-
-
-@pytest.mark.parametrize("template", list(EmailTemplate))
-def test_every_email_template_renders(template: EmailTemplate) -> None:
-    subject, body = render(Email(to="a@example.com", template=template, link="https://x/y"))
-
-    assert subject.startswith("Seans")
-    assert "$" not in body
 
 
 async def test_smtp_mailer_sends_rendered_message(

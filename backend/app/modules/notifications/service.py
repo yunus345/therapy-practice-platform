@@ -1,6 +1,7 @@
 """Email delivery. Messages are sent after the response, outside the transaction."""
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from email.message import EmailMessage
 from enum import StrEnum
 from pathlib import Path
@@ -30,6 +31,9 @@ class Email:
     to: str
     template: EmailTemplate
     link: str | None = None
+    # Placeholders of the body. The subject never takes any, so that it cannot carry a
+    # client's name or anything about their therapy into inbox previews.
+    values: Mapping[str, str] = field(default_factory=dict)
 
 
 class Mailer(Protocol):
@@ -41,10 +45,15 @@ class EmailQueue(Protocol):
 
 
 def render(email: Email) -> tuple[str, str]:
-    """Return the subject and body. Templates are Turkish: line 1 is the subject."""
+    """Return the subject and body. Templates are Turkish: line 1 is the subject.
+
+    Only the body is filled in. A placeholder without a value raises KeyError.
+    """
     text = (TEMPLATE_DIR / f"{email.template}.txt").read_text(encoding="utf-8")
     subject, _, body = text.partition("\n")
-    return subject, Template(body.lstrip("\n")).substitute(link=email.link or "")
+    return subject, Template(body.lstrip("\n")).substitute(
+        {**email.values, "link": email.link or ""}
+    )
 
 
 class SmtpMailer:
