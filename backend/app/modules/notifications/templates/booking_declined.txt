@@ -1,0 +1,10 @@
+Seans: randevu talebiniz onaylanmadı
+
+Merhaba,
+
+Psikoloğunuz aşağıdaki randevu talebinizi onaylayamadı.
+
+Psikolog: $psychologist_name
+Tarih ve saat: $when
+
+Başka bir saat için yeniden randevu talep edebilirsiniz.

@@ -1,0 +1,11 @@
+Seans: bir randevu iptal edildi
+
+Merhaba,
+
+Danışanınız randevusunu kendi bağlantısı üzerinden iptal etti.
+
+Danışan: $client_name
+Hizmet: $service_name
+Tarih ve saat: $when
+
+$link

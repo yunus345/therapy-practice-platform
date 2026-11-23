@@ -36,6 +36,9 @@ from app.modules.catalog.service import (
 )
 from app.modules.clients.models import Client
 from app.modules.clients.service import ClientName, ClientService, build_client_service
+from app.modules.notifications.service import EmailQueue
+from app.modules.scheduling.booking_emails import BookingEmails
+from app.modules.scheduling.manage_links import ManageLinks
 from app.modules.scheduling.models import (
     Appointment,
     AppointmentStatus,
@@ -335,6 +338,7 @@ class SchedulingService:
         catalog: CatalogService,
         clients: ClientService,
         audit: AuditService,
+        emails: EmailQueue,
         settings: Settings,
         clock: Clock,
     ) -> None:
@@ -345,6 +349,8 @@ class SchedulingService:
         self._audit = audit
         self._settings = settings
         self._clock = clock
+        self._links = ManageLinks(repository, settings, clock)
+        self._booking_emails = BookingEmails(emails, users, catalog, clients, self._links, settings)
 
     async def list_rules(
         self, actor: Actor, psychologist_id: uuid.UUID | None, page: PageParams
@@ -671,6 +677,7 @@ class SchedulingService:
         )
         await self._place(appointment, actor)
         await self._record_creation(appointment, actor, ip_address)
+        await self._booking_emails.created_by_staff(appointment)
         return (await self._staff_views([appointment]))[0]
 
     async def change_status(
@@ -684,10 +691,12 @@ class SchedulingService:
         """Apply a status. A late cancellation is recorded here: staff have no window."""
         actor.require_role(UserRole.PSYCHOLOGIST)
         appointment = await self._lock_for_staff_change(actor, appointment_id)
+        from_status = appointment.status
         reason = None
         if request.status is AppointmentStatus.CANCELLED:
             reason = request.cancellation_reason or CancellationReason.PSYCHOLOGIST_REQUEST
         await self._transition(appointment, request.status, actor, reason, ip_address=ip_address)
+        await self._booking_emails.status_changed_by_staff(appointment, from_status)
         return (await self._staff_views([appointment]))[0]
 
     async def reschedule_appointment(
@@ -711,6 +720,9 @@ class SchedulingService:
             ensure_free=partial(self._ensure_staff_bookable, actor.user_id),
             ip_address=ip_address,
         )
+        # The client's link to the old appointment stops working either way.
+        await self._links.revoke(old.id)
+        await self._booking_emails.rescheduled_by_staff(old, appointment)
         return (await self._staff_views([appointment]))[0]
 
     async def _slot_inputs(
@@ -1056,7 +1068,7 @@ class SchedulingService:
 
 
 def build_scheduling_service(
-    session: AsyncSession, settings: Settings, clock: Clock
+    session: AsyncSession, settings: Settings, clock: Clock, emails: EmailQueue
 ) -> SchedulingService:
     return SchedulingService(
         SchedulingRepository(session),
@@ -1064,6 +1076,7 @@ def build_scheduling_service(
         build_catalog_service(session, clock),
         build_client_service(session, settings, clock),
         build_audit_service(session),
+        emails,
         settings,
         clock,
     )

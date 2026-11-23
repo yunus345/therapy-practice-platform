@@ -1,0 +1,16 @@
+Seans: randevunuz yeni bir saate taşındı
+
+Merhaba,
+
+Randevunuz yeni bir saate taşındı.
+
+Psikolog: $psychologist_name
+Hizmet: $service_name
+Önceki tarih ve saat: $when
+Yeni tarih ve saat: $new_when
+
+Yeni randevunuzu yönetmek için bu bağlantıyı kullanın. Önceki e-postalardaki bağlantılar artık çalışmaz.
+
+$link
+
+Bu bağlantı yalnızca size özeldir; kimseyle paylaşmayın.

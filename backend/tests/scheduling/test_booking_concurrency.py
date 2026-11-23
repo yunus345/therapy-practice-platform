@@ -41,6 +41,7 @@ from app.modules.users.service import build_user_service
 from tests.conftest import (
     DEFAULT_PASSWORD,
     ClientFactory,
+    CollectedEmails,
     FakeClock,
     SettingsFactory,
     assert_blocked,
@@ -446,7 +447,7 @@ class TestLocks:
         self, settings: Settings, clock: FakeClock
     ) -> Callable[[AsyncSession], SchedulingService]:
         def factory(session: AsyncSession) -> SchedulingService:
-            return build_scheduling_service(session, settings, clock)
+            return build_scheduling_service(session, settings, clock, CollectedEmails())
 
         return factory
 

@@ -25,6 +25,17 @@ class EmailTemplate(StrEnum):
     PASSWORD_RESET = "password_reset"  # noqa: S105
     INVITATION = "invitation"
     BOOKING_CODE = "booking_code"
+    BOOKING_RECEIVED = "booking_received"
+    BOOKING_CONFIRMED = "booking_confirmed"
+    BOOKING_APPROVED = "booking_approved"
+    BOOKING_DECLINED = "booking_declined"
+    BOOKING_CANCELLED_BY_CLIENT = "booking_cancelled_by_client"
+    BOOKING_CANCELLED_BY_PSYCHOLOGIST = "booking_cancelled_by_psychologist"
+    BOOKING_RESCHEDULED = "booking_rescheduled"
+    STAFF_NEW_REQUEST = "staff_new_request"
+    STAFF_NEW_BOOKING = "staff_new_booking"
+    STAFF_BOOKING_CANCELLED = "staff_booking_cancelled"
+    STAFF_BOOKING_RESCHEDULED = "staff_booking_rescheduled"
 
 
 @dataclass(frozen=True)

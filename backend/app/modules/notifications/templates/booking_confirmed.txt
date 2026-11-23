@@ -1,0 +1,15 @@
+Seans: randevunuz onaylandı
+
+Merhaba,
+
+Randevunuz onaylandı.
+
+Psikolog: $psychologist_name
+Hizmet: $service_name
+Tarih ve saat: $when
+
+Randevunuzu görmek, iptal etmek veya başka bir saate taşımak için bu bağlantıyı kullanabilirsiniz:
+
+$link
+
+Bu bağlantı yalnızca size özeldir; kimseyle paylaşmayın.

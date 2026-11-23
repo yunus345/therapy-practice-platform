@@ -24,6 +24,7 @@ from tests.conftest import (
     CSRF_HEADER,
     UNKNOWN_ID,
     ClientFactory,
+    CollectedEmails,
     FakeClock,
     SettingsFactory,
     UserFactory,
@@ -219,7 +220,7 @@ class TestSchedulingServiceWithoutARouter:
     def service(
         self, db_session: AsyncSession, make_settings: SettingsFactory, clock: FakeClock
     ) -> SchedulingService:
-        return build_scheduling_service(db_session, make_settings(), clock)
+        return build_scheduling_service(db_session, make_settings(), clock, CollectedEmails())
 
     @pytest.mark.parametrize("role", [UserRole.ADMIN, UserRole.CLIENT])
     @pytest.mark.parametrize(

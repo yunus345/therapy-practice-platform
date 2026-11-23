@@ -1,0 +1,13 @@
+Seans: yeni bir randevu
+
+Merhaba,
+
+Çevrim içi yeni bir randevu alındı ve otomatik olarak onaylandı.
+
+Danışan: $client_name
+Hizmet: $service_name
+Tarih ve saat: $when
+
+Randevuyu panelde görebilirsiniz:
+
+$link

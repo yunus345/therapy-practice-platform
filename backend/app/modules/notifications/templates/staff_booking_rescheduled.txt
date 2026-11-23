@@ -1,0 +1,12 @@
+Seans: bir randevu taşındı
+
+Merhaba,
+
+Danışanınız randevusunu kendi bağlantısı üzerinden başka bir saate taşıdı.
+
+Danışan: $client_name
+Hizmet: $service_name
+Önceki tarih ve saat: $when
+Yeni tarih ve saat: $new_when
+
+$link

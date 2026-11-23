@@ -31,6 +31,7 @@ from app.modules.catalog.service import CatalogService, build_catalog_service
 from app.modules.clients.service import ClientService, build_client_service
 from app.modules.consent.service import ConsentService, build_consent_service
 from app.modules.notifications.service import Email, EmailQueue, EmailTemplate
+from app.modules.scheduling.booking_emails import BookingEmails
 from app.modules.scheduling.manage_links import ManageLinks
 from app.modules.scheduling.models import (
     ACTIVE_STATUSES,
@@ -170,6 +171,7 @@ class PublicBookingService:
         self._settings = settings
         self._clock = clock
         self._links = ManageLinks(repository, settings, clock)
+        self._booking_emails = BookingEmails(emails, users, catalog, clients, self._links, settings)
 
     async def request_booking(
         self, slug: str, request: CreateBookingRequest, *, ip_address: str | None
@@ -296,7 +298,8 @@ class PublicBookingService:
         row.needs_review = match.needs_review
         row.details_differ = match.details_differ
         await self._repository.flush()
-        await self._links.issue(appointment)
+        link = await self._links.issue(appointment)
+        await self._booking_emails.booked_online(appointment, link, row.email)
         return BookingConfirmation(
             status=appointment.status,
             starts_at=appointment.starts_at,
@@ -322,6 +325,7 @@ class PublicBookingService:
             CancellationReason.CLIENT_REQUEST,
             ip_address=ip_address,
         )
+        await self._booking_emails.cancelled_by_client(appointment)
         return await self._managed_view(appointment)
 
     async def reschedule_booking(
@@ -349,7 +353,8 @@ class PublicBookingService:
             ip_address=ip_address,
         )
         await self._links.revoke(old.id)
-        await self._links.issue(appointment)
+        link = await self._links.issue(appointment)
+        await self._booking_emails.rescheduled_by_client(old, appointment, link)
         return await self._managed_view(appointment)
 
     async def _require_link(self, token: str | None) -> uuid.UUID:
@@ -446,7 +451,7 @@ def build_public_booking_service(
     session: AsyncSession, emails: EmailQueue, settings: Settings, clock: Clock
 ) -> PublicBookingService:
     return PublicBookingService(
-        build_scheduling_service(session, settings, clock),
+        build_scheduling_service(session, settings, clock, emails),
         SchedulingRepository(session),
         build_user_service(session, clock),
         build_catalog_service(session, clock),

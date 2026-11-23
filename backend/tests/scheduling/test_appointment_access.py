@@ -28,6 +28,7 @@ from tests.conftest import (
     AppointmentFactory,
     ClientFactory,
     ClientRecordFactory,
+    CollectedEmails,
     FakeClock,
     SettingsFactory,
     UserFactory,
@@ -292,7 +293,7 @@ class TestSchedulingServiceWithoutARouter:
     def service_under_test(
         self, db_session: AsyncSession, make_settings: SettingsFactory, clock: FakeClock
     ) -> SchedulingService:
-        return build_scheduling_service(db_session, make_settings(), clock)
+        return build_scheduling_service(db_session, make_settings(), clock, CollectedEmails())
 
     @pytest.mark.parametrize("role", [UserRole.ADMIN, UserRole.PSYCHOLOGIST])
     @pytest.mark.parametrize(

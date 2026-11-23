@@ -66,22 +66,25 @@ BookingToken = Annotated[str | None, Header(alias=BOOKING_TOKEN_HEADER, max_leng
 BOOKING_LINK_RATE_LIMIT = Depends(RateLimit("public.booking_link", 30, ONE_HOUR))
 
 
+EmailQueueDep = Annotated[EmailQueue, Depends(get_email_queue)]
+
+
 def get_scheduling_service(
-    session: WriteSession, settings: SettingsDep, clock: ClockDep
+    session: WriteSession, settings: SettingsDep, clock: ClockDep, emails: EmailQueueDep
 ) -> SchedulingService:
-    return build_scheduling_service(session, settings, clock)
+    return build_scheduling_service(session, settings, clock, emails)
 
 
 def get_public_scheduling_service(
-    session: ReadSession, settings: SettingsDep, clock: ClockDep
+    session: ReadSession, settings: SettingsDep, clock: ClockDep, emails: EmailQueueDep
 ) -> SchedulingService:
     """A session that never commits, so that anonymous requests cannot change anything."""
-    return build_scheduling_service(session, settings, clock)
+    return build_scheduling_service(session, settings, clock, emails)
 
 
 def get_public_booking_service(
     session: WriteSession,
-    emails: Annotated[EmailQueue, Depends(get_email_queue)],
+    emails: EmailQueueDep,
     settings: SettingsDep,
     clock: ClockDep,
 ) -> PublicBookingService:

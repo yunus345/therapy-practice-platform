@@ -1,0 +1,15 @@
+Seans: randevu talebiniz alındı
+
+Merhaba,
+
+Randevu talebiniz alındı. Psikoloğunuz talebi onayladığında size ayrıca e-posta göndereceğiz.
+
+Psikolog: $psychologist_name
+Hizmet: $service_name
+Tarih ve saat: $when
+
+Randevunuzu görmek, iptal etmek veya başka bir saate taşımak için bu bağlantıyı kullanabilirsiniz:
+
+$link
+
+Bu bağlantı yalnızca size özeldir; kimseyle paylaşmayın.

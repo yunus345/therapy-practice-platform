@@ -1,0 +1,11 @@
+Seans: randevunuz onaylandı
+
+Merhaba,
+
+Psikoloğunuz randevu talebinizi onayladı.
+
+Psikolog: $psychologist_name
+Hizmet: $service_name
+Tarih ve saat: $when
+
+Randevunuzu yönetmek için talebinizi aldığımızda gönderdiğimiz e-postadaki bağlantıyı kullanabilirsiniz.

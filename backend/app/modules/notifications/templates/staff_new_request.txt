@@ -1,0 +1,13 @@
+Seans: onay bekleyen yeni bir randevu talebi
+
+Merhaba,
+
+Çevrim içi yeni bir randevu talebi var ve onayınızı bekliyor.
+
+Danışan: $client_name
+Hizmet: $service_name
+Tarih ve saat: $when
+
+Talebi panelden onaylayabilir veya reddedebilirsiniz:
+
+$link

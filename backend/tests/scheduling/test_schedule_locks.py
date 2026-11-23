@@ -36,7 +36,7 @@ from app.modules.scheduling.service import (
 from app.modules.users.actor import Actor
 from app.modules.users.models import PsychologistProfile, User, UserRole
 from app.modules.users.service import build_user_service
-from tests.conftest import SettingsFactory, assert_blocked
+from tests.conftest import CollectedEmails, SettingsFactory, assert_blocked
 from tests.scheduling.conftest import PERIOD_END, PERIOD_START
 
 
@@ -64,7 +64,7 @@ class TestScheduleLocks:
     @pytest.fixture
     def build(self, settings: Settings) -> SchedulingServiceFactory:
         def factory(session: AsyncSession) -> SchedulingService:
-            return build_scheduling_service(session, settings, utcnow)
+            return build_scheduling_service(session, settings, utcnow, CollectedEmails())
 
         return factory
 

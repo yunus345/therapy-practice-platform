@@ -173,6 +173,16 @@ class FakeMailer:
         return match.group(1)
 
 
+class CollectedEmails:
+    """An email queue that keeps what it gets, for services built without a router."""
+
+    def __init__(self) -> None:
+        self.queued: list[Email] = []
+
+    def enqueue(self, email: Email) -> None:
+        self.queued.append(email)
+
+
 @pytest.fixture
 def clock() -> FakeClock:
     return FakeClock()

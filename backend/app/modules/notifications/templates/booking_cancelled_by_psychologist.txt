@@ -1,0 +1,10 @@
+Seans: randevunuz iptal edildi
+
+Merhaba,
+
+Aşağıdaki randevunuz psikoloğunuz tarafından iptal edildi.
+
+Psikolog: $psychologist_name
+Tarih ve saat: $when
+
+Yeni bir randevu için yeniden randevu talep edebilirsiniz.
