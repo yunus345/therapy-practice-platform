@@ -5,16 +5,16 @@ Single source of truth for where the project stands. Every agent keeps this file
 ## Current status
 
 - **Phase:** 2 — Public website and psychologist panel (spec rewritten by the owner on 2026-11-23)
-- **Milestone:** M0 — Stabilization, done. CI is green on `phase-1` (hygiene, frontend, backend, e2e). The work reaches `main` through a pull request from `phase-1`, merged once the owner approves; `phase-1` is deleted afterwards.
+- **Milestone:** M1 — Booking without accounts, in progress on branch `phase-2/m1-booking-without-accounts`. Backend additions (plan steps 1–5) are done and committed; the frontend (steps 6–8), the removal of client accounts (steps 9–11) and the docs (step 12) are next.
 - **Last updated:** 2026-11-23
-- **Next step:** present the M1 plan (booking without accounts) and wait for approval. M1 is built on its own branch from `main`.
-- **Waiting on owner:** approval to merge the `phase-1` pull request; the `main` protection rule below (set by the owner); approval of the M1 plan.
+- **Next step:** after the owner reviews the interim report, continue with step 6 (remove the client screens, move staff screens under `/panel`).
+- **Waiting on owner:** review of the M1 interim report; add `BOOKING_CODE_SECRET` to the local `.env` (see `.env.example`); the `main` protection rule below (set by the owner).
 - **Workflow (owner-approved):** one branch per milestone, merged into `main` through a pull request once CI is green and the owner approves. No direct commits to `main`. CI runs on pushes to `main` and on pull requests.
 - **Proposed protection for `main`** (owner sets it in GitHub): require a pull request before merging; require the status checks `hygiene`, `frontend`, `backend` and `e2e` to pass, with the branch up to date; block force pushes and deletion; apply the rules to administrators too.
 - **Open questions:** none.
-- **Deferred to Phase 4 (owner decision):** upgrade the GitHub Actions to their newest majors (`pnpm/action-setup` v6, `actions/setup-node` v7 and others) and pin every action to a commit SHA instead of a tag.
+- **Deferred to Phase 4 (owner decision):** upgrade the GitHub Actions to their newest majors (`pnpm/action-setup` v6, `actions/setup-node` v7 and others) and pin every action to a commit SHA instead of a tag. Decide on a privacy-friendly challenge (for example Cloudflare Turnstile) for the public booking forms before going live; M1 relies on rate limits and the email code.
 - **Owner-approved follow-ups:** in Phase 4, a retention period of about 1 year for IP addresses and user agents, with automatic deletion, confirmed by a lawyer; automatic cancellation of `requested` appointments unanswered for 24 hours once background workers exist, with manual handling until then. A lawyer must write the KVKK disclosure text before real client data is entered.
-- **Known issues:** the in-memory rate limiter counts per process. Hardcoded Turkish strings and wrong error-code use on screens remain until M1 (out of M0 scope by the spec). The first Phase 2 frontend commit does not build on its own (noted in its message).
+- **Known issues:** the in-memory rate limiter counts per process (the per-email booking limits are counted in the database). Hardcoded Turkish strings on screens remain until step 8 of M1. The first Phase 2 frontend commit does not build on its own (noted in its message). Until step 9, the old client account endpoints still exist next to the new booking flow.
 
 ## Phase 1 checklist
 
@@ -41,6 +41,14 @@ Done under the earlier, agent-written spec and partly superseded: frontend found
 ## Log
 
 Newest entries first.
+
+### 2026-11-23 — Phase 2 M1 backend additions (interim)
+- Profiles got the booking mode and WhatsApp settings; client records got an email notification preference (staff choose it; online bookings opt in).
+- Booking without an account: a request emails a 6-digit code (HMAC-SHA256 with `BOOKING_CODE_SECRET`, constant-time check, 15 minutes, 5 attempts, 3 open and 5 per hour per email, counted in the database); verification books in one transaction, matches clients by email only, never overwrites stored details and flags differences or several matches for review.
+- Private manage links: the token travels in the `X-Booking-Token` header, never in a URL (owner decision; replaces `GET /public/bookings/{token}` from the spec, to be recorded in ADR-006). View, cancel and reschedule; a reschedule rotates the link.
+- Emails to clients and psychologists; staff-triggered emails respect the client preference. Subjects never carry names or therapy details.
+- Unbooked requests are anonymized a day after they expire and kept for flow analysis. Audit entries of public actions name the actor as a client via the booking request or link.
+- Checks: `make lint` passes; 1855 backend tests and 7 frontend tests pass; 5 Playwright tests pass; a manual run against Mailpit delivered the code, the booking email with a working link, the psychologist notice, and the cancellation.
 
 ### 2026-11-23 — Phase 2 M0 finished
 - Pushed `phase-1`; all four CI jobs passed. CI now runs on pushes to `main` and on pull requests only, and uploads the Playwright HTML report for 7 days when e2e fails (`actions/upload-artifact`, approved).
