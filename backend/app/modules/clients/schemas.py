@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, StrictBool, StringConstraints
 
 from app.core.schemas import NO_NUL_PATTERN, PatchModel, PersonName, Phone, StrictTrue
 
@@ -15,6 +15,8 @@ class CreateClientRequest(BaseModel):
     phone: Phone
     email: EmailStr | None = None
     birth_date: date | None = None
+    # Required, so that staff decide every time instead of inheriting a default.
+    email_notifications: StrictBool
     kvkk_disclosure_given: StrictTrue
 
 
@@ -26,6 +28,7 @@ class UpdateClientRequest(PatchModel):
     email: EmailStr | None = None
     phone: Phone | None = None
     birth_date: date | None = None
+    email_notifications: StrictBool | None = None
 
 
 class ClientResponse(BaseModel):
@@ -37,5 +40,6 @@ class ClientResponse(BaseModel):
     email: str | None
     phone: str
     birth_date: date | None
+    email_notifications: bool
     has_account: bool
     created_at: datetime

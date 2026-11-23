@@ -22,6 +22,7 @@ BODIES: dict[str, dict[str, Any]] = {
         "first_name": "Ada",
         "last_name": "Lovelace",
         "phone": "+90 532 123 45 67",
+        "email_notifications": False,
         "kvkk_disclosure_given": True,
     },
     "PATCH": {"first_name": "Changed"},

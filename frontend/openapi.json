@@ -3018,6 +3018,10 @@
             ],
             "title": "Birth Date"
           },
+          "email_notifications": {
+            "type": "boolean",
+            "title": "Email Notifications"
+          },
           "has_account": {
             "type": "boolean",
             "title": "Has Account"
@@ -3036,6 +3040,7 @@
           "email",
           "phone",
           "birth_date",
+          "email_notifications",
           "has_account",
           "created_at"
         ],
@@ -3131,6 +3136,10 @@
             ],
             "title": "Birth Date"
           },
+          "email_notifications": {
+            "type": "boolean",
+            "title": "Email Notifications"
+          },
           "kvkk_disclosure_given": {
             "type": "boolean",
             "const": true,
@@ -3142,6 +3151,7 @@
           "first_name",
           "last_name",
           "phone",
+          "email_notifications",
           "kvkk_disclosure_given"
         ],
         "title": "CreateClientRequest"
@@ -4772,6 +4782,17 @@
               }
             ],
             "title": "Birth Date"
+          },
+          "email_notifications": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Notifications"
           }
         },
         "type": "object",

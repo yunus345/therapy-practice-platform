@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import ForeignKey, Index, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import CITEXT
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,6 +27,10 @@ class Client(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email: Mapped[str | None] = mapped_column(CITEXT)
     phone: Mapped[str]
     birth_date: Mapped[date | None]
+    # Whether staff actions may email this client. An email address can be shared, for
+    # example within a family, so staff decide for clients they register; online bookings
+    # opt in, because the client gave the address themselves.
+    email_notifications: Mapped[bool] = mapped_column(server_default=text("false"))
     created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     deleted_at: Mapped[datetime | None]
 

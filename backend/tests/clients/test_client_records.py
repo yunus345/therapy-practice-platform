@@ -25,6 +25,7 @@ CLIENT: dict[str, Any] = {
     "phone": "+90 532 123 45 67",
     "email": "ada@example.com",
     "birth_date": "1990-05-17",
+    "email_notifications": False,
     "kvkk_disclosure_given": True,
 }
 CHANGES: dict[str, Any] = {
@@ -75,6 +76,7 @@ class TestCreate:
             "email": "ada@example.com",
             "phone": "+90 532 123 45 67",
             "birth_date": "1990-05-17",
+            "email_notifications": False,
             "has_account": False,
             "created_at": body["created_at"],
         }
@@ -273,6 +275,7 @@ class TestRead:
             "email": "ada@example.com",
             "phone": "+90 532 123 45 67",
             "birth_date": "1990-05-17",
+            "email_notifications": False,
             "has_account": False,
             "created_at": response.json()["created_at"],
         }
@@ -606,3 +609,47 @@ async def test_a_new_client_stays_hidden_from_colleagues(
     )
     assert psychologists.all() == [psychologist.id]
     assert (await colleague_api.get(f"/staff/clients/{response.json()['id']}")).status_code == 404
+
+
+class TestEmailNotifications:
+    async def test_staff_must_choose_when_they_register_a_client(
+        self, api: httpx.AsyncClient, psychologist: User
+    ) -> None:
+        body = {key: value for key, value in CLIENT.items() if key != "email_notifications"}
+
+        response = await api.post("/staff/clients", json=body)
+
+        assert response.status_code == 422
+
+    @pytest.mark.parametrize("given", [True, False])
+    async def test_the_choice_is_stored(
+        self, api: httpx.AsyncClient, psychologist: User, given: bool
+    ) -> None:
+        response = await api.post("/staff/clients", json=CLIENT | {"email_notifications": given})
+
+        assert response.json()["email_notifications"] is given
+
+    async def test_staff_can_change_it(
+        self,
+        api: httpx.AsyncClient,
+        psychologist: User,
+        make_client_record: ClientRecordFactory,
+        db_session: AsyncSession,
+    ) -> None:
+        client = await make_client_record(psychologist)
+
+        response = await api.patch(
+            f"/staff/clients/{client.id}", json={"email_notifications": True}
+        )
+
+        assert response.json()["email_notifications"] is True
+        [entry] = await audit_entries(db_session, AuditAction.CLIENT_UPDATED)
+        assert entry.event_metadata == {"changed_fields": ["email_notifications"]}
+
+    @pytest.mark.parametrize("given", [None, 1, "true"])
+    async def test_it_takes_only_a_json_boolean(
+        self, api: httpx.AsyncClient, psychologist: User, given: object
+    ) -> None:
+        response = await api.post("/staff/clients", json=CLIENT | {"email_notifications": given})
+
+        assert response.status_code == 422

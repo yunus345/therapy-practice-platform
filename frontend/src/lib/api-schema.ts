@@ -938,6 +938,8 @@ export interface components {
             phone: string;
             /** Birth Date */
             birth_date: string | null;
+            /** Email Notifications */
+            email_notifications: boolean;
             /** Has Account */
             has_account: boolean;
             /**
@@ -980,6 +982,8 @@ export interface components {
             email?: string | null;
             /** Birth Date */
             birth_date?: string | null;
+            /** Email Notifications */
+            email_notifications: boolean;
             /**
              * Kvkk Disclosure Given
              * @constant
@@ -1604,6 +1608,8 @@ export interface components {
             phone?: string | null;
             /** Birth Date */
             birth_date?: string | null;
+            /** Email Notifications */
+            email_notifications?: boolean | null;
         };
         /** UpdateProfileRequest */
         UpdateProfileRequest: {
