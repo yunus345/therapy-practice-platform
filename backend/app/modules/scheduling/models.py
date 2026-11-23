@@ -3,7 +3,8 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CHAR, ForeignKey, Index, SmallInteger, String, func
+from sqlalchemy import CHAR, ForeignKey, Index, SmallInteger, String, func, text
+from sqlalchemy.dialects.postgresql import CITEXT, INET
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models import (
@@ -96,7 +97,8 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     booking_channel: Mapped[BookingChannel] = mapped_column(
         pg_enum(BookingChannel, "booking_channel")
     )
-    booked_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    # Null when a client booked online without an account; staff bookings name the user.
+    booked_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     rescheduled_from_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("appointments.id"), unique=True
     )
@@ -132,3 +134,59 @@ class AppointmentStatusHistory(UUIDPrimaryKeyMixin, Base):
     reason_category: Mapped[CancellationReason | None] = mapped_column(
         pg_enum(CancellationReason, "cancellation_reason")
     )
+
+
+class BookingRequestStatus(StrEnum):
+    PENDING = "pending"
+    BOOKED = "booked"
+    # The code was right, but the time was taken or closed in the meantime.
+    SLOT_LOST = "slot_lost"
+    # Too many wrong codes.
+    LOCKED = "locked"
+    # The code was never entered in time.
+    EXPIRED = "expired"
+
+
+class BookingRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A visitor's request to book, waiting for the code sent to their email.
+
+    It keeps the contact details as submitted, which may differ from a matched client's
+    record. Requests that never get booked lose their personal fields a day after they
+    expire, and the anonymous rest stays for analysing the booking flow.
+    """
+
+    __tablename__ = "booking_requests"
+    __table_args__ = (
+        Index("ix_booking_requests_email_created_at", "email", "created_at"),
+        Index(
+            "ix_booking_requests_expires_at_not_anonymized",
+            "expires_at",
+            postgresql_where=text("anonymized_at IS NULL"),
+        ),
+    )
+
+    psychologist_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("psychologist_profiles.user_id"))
+    service_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("services.id"))
+    starts_at: Mapped[datetime]
+    first_name: Mapped[str | None]
+    last_name: Mapped[str | None]
+    email: Mapped[str | None] = mapped_column(CITEXT)
+    phone: Mapped[str | None]
+    kvkk_disclosure_version: Mapped[str] = mapped_column(String(32))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    failed_attempts: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    expires_at: Mapped[datetime]
+    status: Mapped[BookingRequestStatus] = mapped_column(
+        pg_enum(BookingRequestStatus, "booking_request_status"), server_default=text("'pending'")
+    )
+    verified_at: Mapped[datetime | None]
+    appointment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("appointments.id"), unique=True
+    )
+    client_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("clients.id"))
+    # Set when several of the psychologist's clients share the email; the newest was used.
+    needs_review: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Set when the submitted name or phone differs from the matched client's record.
+    details_differ: Mapped[bool] = mapped_column(server_default=text("false"))
+    ip_address: Mapped[str | None] = mapped_column(INET)
+    anonymized_at: Mapped[datetime | None]

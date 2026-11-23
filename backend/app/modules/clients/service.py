@@ -17,7 +17,13 @@ from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode, NotFoundError
 from app.core.models import changed_values
 from app.core.pagination import PageParams
-from app.modules.audit.service import AuditAction, AuditService, build_audit_service
+from app.modules.audit.service import (
+    AuditAction,
+    AuditService,
+    ClientChannel,
+    anonymous_client,
+    build_audit_service,
+)
 from app.modules.clients.models import Client
 from app.modules.clients.repository import ClientRepository
 from app.modules.clients.schemas import CreateClientRequest, UpdateClientRequest
@@ -52,6 +58,25 @@ class AppointmentLookup(Protocol):
 class ClientName:
     first_name: str
     last_name: str
+
+
+@dataclass(frozen=True)
+class BookingClient:
+    """The client an online booking goes to, and what the psychologist should review."""
+
+    client: Client
+    # Several clients of the psychologist share the email; the newest was chosen.
+    needs_review: bool
+    # The submitted name or phone differs from the stored record, which stays as it was.
+    details_differ: bool
+
+
+def _same_text(stored: str, submitted: str) -> bool:
+    return " ".join(stored.split()).casefold() == " ".join(submitted.split()).casefold()
+
+
+def _same_phone(stored: str, submitted: str) -> bool:
+    return [c for c in stored if c.isdigit()] == [c for c in submitted if c.isdigit()]
 
 
 class ClientService:
@@ -185,11 +210,62 @@ class ClientService:
         """
         return await self._repository.get_by_user(user_id)
 
+    async def find_or_create_for_booking(
+        self,
+        psychologist_id: uuid.UUID,
+        *,
+        first_name: str,
+        last_name: str,
+        email: str,
+        phone: str,
+        ip_address: str | None,
+    ) -> BookingClient:
+        """Find the psychologist's client with this email for an online booking, or create one.
+
+        The caller must have proven that the visitor controls the email. Stored details are
+        never overwritten with submitted ones, which may be wrong or come from someone else
+        sharing the address; the booking request keeps them for the psychologist to review.
+        """
+        matches = await self._repository.find_for_booking(psychologist_id, email)
+        if matches:
+            client = matches[0]
+            differs = not (
+                _same_text(client.first_name, first_name)
+                and _same_text(client.last_name, last_name)
+                and _same_phone(client.phone, phone)
+            )
+            return BookingClient(client, needs_review=len(matches) > 1, details_differ=differs)
+
+        client = Client(
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            phone=phone,
+            created_by_user_id=None,
+            # The client gave this address themselves.
+            email_notifications=True,
+        )
+        await self._repository.add(client)
+        await self._audit.record(
+            AuditAction.CLIENT_CREATED,
+            actor_user_id=None,
+            entity_type=CLIENT_ENTITY,
+            entity_id=client.id,
+            ip_address=ip_address,
+            metadata=anonymous_client(ClientChannel.BOOKING_REQUEST),
+        )
+        return BookingClient(client, needs_review=False, details_differ=False)
+
+    async def get(self, client_id: uuid.UUID) -> Client | None:
+        """Read a record for another module, including a soft-deleted one."""
+        return await self._repository.get(client_id)
+
     async def ensure_care_relationship(
         self,
         psychologist_id: uuid.UUID,
         client_id: uuid.UUID,
         actor_user_id: uuid.UUID | None = None,
+        audit_metadata: Mapping[str, str] | None = None,
     ) -> None:
         """Open or reopen a care relationship, and restore a client that was soft-deleted.
 
@@ -211,7 +287,7 @@ class ClientService:
                 actor_user_id=actor_user_id,
                 entity_type=CLIENT_ENTITY,
                 entity_id=client_id,
-                metadata={"changed_fields": ["deleted_at"]},
+                metadata={"changed_fields": ["deleted_at"], **(audit_metadata or {})},
             )
 
     async def has_care_relationship_row(

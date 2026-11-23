@@ -2,7 +2,19 @@ import uuid
 from collections.abc import Collection, Sequence
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, Row, Select, and_, delete, func, not_, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Row,
+    Select,
+    and_,
+    case,
+    delete,
+    func,
+    not_,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +26,8 @@ from app.modules.scheduling.models import (
     AppointmentStatusHistory,
     AppointmentWhen,
     AvailabilityRule,
+    BookingRequest,
+    BookingRequestStatus,
     TimeOff,
 )
 
@@ -90,7 +104,9 @@ class SchedulingRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def add(self, row: AvailabilityRule | TimeOff | AppointmentStatusHistory) -> None:
+    async def add(
+        self, row: AvailabilityRule | TimeOff | AppointmentStatusHistory | BookingRequest
+    ) -> None:
         self._session.add(row)
         await self._session.flush()
 
@@ -350,3 +366,55 @@ class SchedulingRepository:
             .returning(TimeOff.id)
         )
         return result.scalar_one_or_none() is not None
+
+    async def lock_booking_request(self, request_id: uuid.UUID) -> BookingRequest | None:
+        """Lock a request, so that two verifications of it run one after the other."""
+        return await self._session.scalar(
+            select(BookingRequest)
+            .where(BookingRequest.id == request_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+    async def count_open_booking_requests(self, email: str, now: datetime) -> int:
+        statement = select(func.count()).where(
+            BookingRequest.email == email,
+            BookingRequest.status == BookingRequestStatus.PENDING,
+            BookingRequest.expires_at > now,
+        )
+        return await self._session.scalar(statement) or 0
+
+    async def count_booking_requests_since(self, email: str, since: datetime) -> int:
+        statement = select(func.count()).where(
+            BookingRequest.email == email, BookingRequest.created_at >= since
+        )
+        return await self._session.scalar(statement) or 0
+
+    async def anonymize_booking_requests(self, expired_before: datetime, now: datetime) -> int:
+        """Strip personal fields from requests that never got booked and expired long ago."""
+        result = await self._session.scalars(
+            update(BookingRequest)
+            .where(
+                BookingRequest.anonymized_at.is_(None),
+                BookingRequest.status != BookingRequestStatus.BOOKED,
+                BookingRequest.expires_at < expired_before,
+            )
+            .values(
+                first_name=None,
+                last_name=None,
+                email=None,
+                phone=None,
+                ip_address=None,
+                anonymized_at=now,
+                status=case(
+                    (
+                        BookingRequest.status == BookingRequestStatus.PENDING,
+                        BookingRequestStatus.EXPIRED,
+                    ),
+                    else_=BookingRequest.status,
+                ),
+            )
+            .returning(BookingRequest.id)
+            .execution_options(synchronize_session=False)
+        )
+        return len(result.all())

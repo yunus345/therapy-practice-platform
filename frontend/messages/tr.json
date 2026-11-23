@@ -80,6 +80,8 @@
   "Errors": {
     "APPOINTMENT_NOT_STARTED": "Randevu henüz başlamadığı için bu işlem yapılamaz.",
     "BAD_REQUEST": "İstek işlenemedi.",
+    "BOOKING_DISABLED": "Bu psikolog şu anda çevrim içi randevu almıyor.",
+    "BOOKING_REQUEST_CLOSED": "Bu randevu talebinin süresi doldu veya artık kullanılamıyor. Lütfen yeniden randevu talep edin.",
     "CANCELLATION_WINDOW_CLOSED": "İptal süresi sona erdi.",
     "CANNOT_TARGET_SELF": "Bu işlem kendi hesabınıza uygulanamaz.",
     "CLIENT_HAS_ACTIVE_APPOINTMENTS": "Danışanın yaklaşan randevuları olduğu için bu işlem yapılamaz.",
@@ -96,6 +98,7 @@
     "INVALID_STATUS_TRANSITION": "Randevu bu duruma geçirilemez.",
     "INVALID_TIME_RANGE": "Başlangıç, bitişten önce olmalıdır.",
     "INVALID_TOKEN": "Bağlantı geçersiz veya süresi dolmuş.",
+    "KVKK_VERSION_OUTDATED": "KVKK aydınlatma metni güncellendi. Lütfen sayfayı yenileyip güncel metni okuyun.",
     "METHOD_NOT_ALLOWED": "Bu işlem desteklenmiyor.",
     "MFA_REQUIRED": "Lütfen önce iki adımlı doğrulamayı tamamlayın.",
     "NOT_AUTHENTICATED": "Bu işlem için giriş yapmalısınız.",

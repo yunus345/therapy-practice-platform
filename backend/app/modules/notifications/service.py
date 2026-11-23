@@ -24,6 +24,7 @@ class EmailTemplate(StrEnum):
     ACCOUNT_EXISTS = "account_exists"
     PASSWORD_RESET = "password_reset"  # noqa: S105
     INVITATION = "invitation"
+    BOOKING_CODE = "booking_code"
 
 
 @dataclass(frozen=True)

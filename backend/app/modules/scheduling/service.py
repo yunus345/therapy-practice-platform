@@ -20,7 +20,13 @@ from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode, NotFoundError
 from app.core.models import changed_values
 from app.core.pagination import PageParams
-from app.modules.audit.service import AuditAction, AuditService, build_audit_service
+from app.modules.audit.service import (
+    AuditAction,
+    AuditService,
+    ClientChannel,
+    anonymous_client,
+    build_audit_service,
+)
 from app.modules.catalog.models import DeliveryMode
 from app.modules.catalog.service import (
     CatalogService,
@@ -120,6 +126,25 @@ class CancellationWindowClosedError(AppError):
 
 
 @dataclass(frozen=True)
+class Performer:
+    """Who changes an appointment: a user, or a client acting without an account."""
+
+    user_id: uuid.UUID | None
+    via: ClientChannel | None = None
+
+    def audit_metadata(self) -> dict[str, str]:
+        return {} if self.via is None else anonymous_client(self.via)
+
+
+# Staff methods pass their authorized actor; online booking passes a client performer.
+Who = Actor | Performer
+
+
+def _performer(who: Who) -> Performer:
+    return who if isinstance(who, Performer) else Performer(who.user_id)
+
+
+@dataclass(frozen=True)
 class PublicWhatsApp:
     """What the frontend needs to build a wa.me link. A null message means its default."""
 
@@ -193,7 +218,7 @@ class StaffAppointment:
     price_amount: Decimal
     currency: str
     booking_channel: BookingChannel
-    booked_by_user_id: uuid.UUID
+    booked_by_user_id: uuid.UUID | None
     rescheduled_from_id: uuid.UUID | None
     cancelled_at: datetime | None
     cancelled_by_user_id: uuid.UUID | None
@@ -816,7 +841,7 @@ class SchedulingService:
         self,
         appointment: Appointment,
         to_status: AppointmentStatus,
-        actor: Actor,
+        actor: Who,
         reason: CancellationReason | None,
         *,
         ip_address: str | None,
@@ -851,7 +876,7 @@ class SchedulingService:
     async def _reschedule(
         self,
         old: Appointment,
-        actor: Actor,
+        actor: Who,
         starts_at: datetime,
         *,
         status: AppointmentStatus,
@@ -896,14 +921,17 @@ class SchedulingService:
     async def _place(
         self,
         appointment: Appointment,
-        actor: Actor,
+        actor: Who,
         reason: CancellationReason | None = None,
     ) -> None:
         """Insert an appointment, leaving the last word on overlap to the exclusion constraint."""
         if not await self._repository.insert_appointment(appointment):
             raise SlotTakenError
         await self._clients.ensure_care_relationship(
-            appointment.psychologist_id, appointment.client_id, actor.user_id
+            appointment.psychologist_id,
+            appointment.client_id,
+            actor.user_id,
+            _performer(actor).audit_metadata(),
         )
         await self._add_history(appointment, None, actor, reason, self._clock())
 
@@ -911,7 +939,7 @@ class SchedulingService:
         self,
         appointment: Appointment,
         from_status: AppointmentStatus | None,
-        actor: Actor,
+        actor: Who,
         reason: CancellationReason | None,
         changed_at: datetime,
     ) -> None:
@@ -927,7 +955,7 @@ class SchedulingService:
         )
 
     async def _record_creation(
-        self, appointment: Appointment, actor: Actor, ip_address: str | None
+        self, appointment: Appointment, actor: Who, ip_address: str | None
     ) -> None:
         await self._record(
             AuditAction.APPOINTMENT_CREATED,
@@ -1004,19 +1032,20 @@ class SchedulingService:
     async def _record(
         self,
         action: AuditAction,
-        actor: Actor,
+        actor: Who,
         entity_type: str,
         entity_id: uuid.UUID,
         ip_address: str | None,
         metadata: dict[str, Any] | None = None,
     ) -> None:
+        performer = _performer(actor)
         await self._audit.record(
             action,
-            actor_user_id=actor.user_id,
+            actor_user_id=performer.user_id,
             entity_type=entity_type,
             entity_id=entity_id,
             ip_address=ip_address,
-            metadata=metadata,
+            metadata={**(metadata or {}), **performer.audit_metadata()},
         )
 
 

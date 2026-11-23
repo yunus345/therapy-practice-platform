@@ -13,7 +13,10 @@ from app.core.config import Environment
 from app.core.logging import configure_logging
 from app.core.security import (
     SecretBox,
+    booking_code_matches,
     create_csrf_token,
+    generate_booking_code,
+    hash_booking_code,
     hash_password,
     verify_csrf_token,
     verify_password,
@@ -61,6 +64,23 @@ def test_csrf_token_is_bound_to_binding_and_secret() -> None:
     assert verify_csrf_token(SECRET, "session-b", token) is False
     assert verify_csrf_token("y" * 32, "session-a", token) is False
     assert verify_csrf_token(SECRET, "session-a", "malformed") is False
+
+
+def test_booking_codes_are_six_digits() -> None:
+    codes = {generate_booking_code() for _ in range(200)}
+
+    assert all(len(code) == 6 and code.isdigit() for code in codes)
+    assert len(codes) > 150
+
+
+def test_a_booking_code_hash_needs_the_key_and_its_request() -> None:
+    stored = hash_booking_code(SECRET, "request-a", "123456")
+
+    assert booking_code_matches(SECRET, "request-a", "123456", stored) is True
+    assert booking_code_matches(SECRET, "request-a", "123457", stored) is False
+    assert booking_code_matches(SECRET, "request-b", "123456", stored) is False
+    assert booking_code_matches("y" * 32, "request-a", "123456", stored) is False
+    assert "123456" not in stored
 
 
 async def test_smtp_mailer_sends_rendered_message(

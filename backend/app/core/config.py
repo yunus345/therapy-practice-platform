@@ -43,6 +43,8 @@ class Settings(BaseSettings):
 
     csrf_secret: SecretStr
     totp_encryption_key: SecretStr
+    # Key for the hashes of one-time booking codes.
+    booking_code_secret: SecretStr
 
     require_staff_2fa: bool = False
 
@@ -58,6 +60,7 @@ class Settings(BaseSettings):
     email_verification_token_ttl_hours: int = Field(default=24, gt=0)
     password_reset_token_ttl_minutes: int = Field(default=30, gt=0)
     invitation_token_ttl_hours: int = Field(default=72, gt=0)
+    booking_code_ttl_minutes: int = Field(default=15, gt=0)
 
     slot_granularity_minutes: int = Field(default=15, gt=0)
     slot_max_range_days: int = Field(default=31, gt=0)
@@ -86,6 +89,7 @@ class Settings(BaseSettings):
             for name, secret in (
                 ("CSRF_SECRET", self.csrf_secret),
                 ("TOTP_ENCRYPTION_KEY", self.totp_encryption_key),
+                ("BOOKING_CODE_SECRET", self.booking_code_secret),
             )
             if _is_insecure_secret(secret)
         ]

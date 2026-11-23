@@ -1,0 +1,9 @@
+Seans: randevu doğrulama kodunuz
+
+Merhaba,
+
+Randevu talebinizi tamamlamak için doğrulama kodunuz:
+
+$code
+
+Kod $minutes dakika geçerlidir. Kodu kimseyle paylaşmayın. Bu talebi siz yapmadıysanız bu e-postayı dikkate almayın; randevu oluşturulmaz.

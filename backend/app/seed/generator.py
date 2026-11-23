@@ -675,7 +675,7 @@ class DemoBuilder:
         self,
         appointment: Appointment,
         from_status: AppointmentStatus | None,
-        actor_id: uuid.UUID,
+        actor_id: uuid.UUID | None,
         changed_at: datetime,
         reason: CancellationReason | None,
     ) -> None:

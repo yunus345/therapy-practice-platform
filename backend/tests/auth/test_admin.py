@@ -239,6 +239,8 @@ async def test_public_routes_are_the_expected_ones(api_app: FastAPI) -> None:
         "/api/v1/auth/password-reset/confirm",
         "/api/v1/public/psychologists/{slug}",
         "/api/v1/public/psychologists/{slug}/slots",
+        "/api/v1/public/psychologists/{slug}/booking-requests",
+        "/api/v1/public/booking-requests/{request_id}/verify",
     }
 
 

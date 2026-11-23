@@ -594,6 +594,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/psychologists/{slug}/booking-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Booking
+         * @description Email a code for a slot. The answer is the same whoever the email belongs to.
+         */
+        post: operations["request_booking_api_v1_public_psychologists__slug__booking_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/booking-requests/{request_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Booking Request */
+        post: operations["verify_booking_request_api_v1_public_booking_requests__request_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appointments": {
         parameters: {
             query?: never;
@@ -855,12 +892,41 @@ export interface components {
          * @enum {string}
          */
         BookingChannel: "online" | "staff";
+        /** BookingConfirmationResponse */
+        BookingConfirmationResponse: {
+            status: components["schemas"]["AppointmentStatus"];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Timezone */
+            timezone: string;
+        };
         /**
          * BookingMode
          * @description How visitors book: online with an email code, through WhatsApp, or either way.
          * @enum {string}
          */
         BookingMode: "online" | "whatsapp" | "both";
+        /** BookingRequestResponse */
+        BookingRequestResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /**
          * CancellationReason
          * @enum {string}
@@ -969,6 +1035,40 @@ export interface components {
             valid_from: string;
             /** Valid Until */
             valid_until?: string | null;
+        };
+        /**
+         * CreateBookingRequest
+         * @description A visitor's request for a slot. It never asks for anything about their health.
+         */
+        CreateBookingRequest: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Phone */
+            phone: string;
+            /** Kvkk Disclosure Version */
+            kvkk_disclosure_version: string;
+            /**
+             * Kvkk Acknowledged
+             * @constant
+             */
+            kvkk_acknowledged: true;
         };
         /** CreateClientRequest */
         CreateClientRequest: {
@@ -1081,7 +1181,7 @@ export interface components {
          * @description Every `error.code` the API can return. The frontend maps each one to Turkish text.
          * @enum {string}
          */
-        ErrorCode: "APPOINTMENT_NOT_STARTED" | "BAD_REQUEST" | "CANCELLATION_WINDOW_CLOSED" | "CANNOT_TARGET_SELF" | "CLIENT_HAS_ACTIVE_APPOINTMENTS" | "CSRF_INVALID" | "DATE_RANGE_INVALID" | "EMAIL_NOT_VERIFIED" | "EMAIL_TAKEN" | "FORBIDDEN" | "HTTP_ERROR" | "INTERNAL_ERROR" | "INVALID_BIRTH_DATE" | "INVALID_CODE" | "INVALID_CREDENTIALS" | "INVALID_STATUS_TRANSITION" | "INVALID_TIME_RANGE" | "INVALID_TOKEN" | "METHOD_NOT_ALLOWED" | "MFA_REQUIRED" | "NOT_AUTHENTICATED" | "NOT_FOUND" | "PSYCHOLOGIST_ID_REQUIRED" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "SLOT_TAKEN" | "SLOT_UNAVAILABLE" | "SLUG_TAKEN" | "TIME_OFF_CONFLICT" | "TWO_FACTOR_SETUP_REQUIRED" | "TWO_FACTOR_STATE_INVALID" | "VALIDATION_ERROR" | "WEAK_PASSWORD" | "WHATSAPP_NUMBER_REQUIRED";
+        ErrorCode: "APPOINTMENT_NOT_STARTED" | "BAD_REQUEST" | "BOOKING_DISABLED" | "BOOKING_REQUEST_CLOSED" | "CANCELLATION_WINDOW_CLOSED" | "CANNOT_TARGET_SELF" | "CLIENT_HAS_ACTIVE_APPOINTMENTS" | "CSRF_INVALID" | "DATE_RANGE_INVALID" | "EMAIL_NOT_VERIFIED" | "EMAIL_TAKEN" | "FORBIDDEN" | "HTTP_ERROR" | "INTERNAL_ERROR" | "INVALID_BIRTH_DATE" | "INVALID_CODE" | "INVALID_CREDENTIALS" | "INVALID_STATUS_TRANSITION" | "INVALID_TIME_RANGE" | "INVALID_TOKEN" | "KVKK_VERSION_OUTDATED" | "METHOD_NOT_ALLOWED" | "MFA_REQUIRED" | "NOT_AUTHENTICATED" | "NOT_FOUND" | "PSYCHOLOGIST_ID_REQUIRED" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "SLOT_TAKEN" | "SLOT_UNAVAILABLE" | "SLUG_TAKEN" | "TIME_OFF_CONFLICT" | "TWO_FACTOR_SETUP_REQUIRED" | "TWO_FACTOR_STATE_INVALID" | "VALIDATION_ERROR" | "WEAK_PASSWORD" | "WHATSAPP_NUMBER_REQUIRED";
         /**
          * ErrorResponse
          * @description The single shape of every error response.
@@ -1485,11 +1585,8 @@ export interface components {
             /** Currency */
             currency: string;
             booking_channel: components["schemas"]["BookingChannel"];
-            /**
-             * Booked By User Id
-             * Format: uuid
-             */
-            booked_by_user_id: string;
+            /** Booked By User Id */
+            booked_by_user_id: string | null;
             /** Rescheduled From Id */
             rescheduled_from_id: string | null;
             /** Cancelled At */
@@ -1673,6 +1770,11 @@ export interface components {
          * @enum {string}
          */
         UserRole: "admin" | "psychologist" | "client";
+        /** VerifyBookingRequest */
+        VerifyBookingRequest: {
+            /** Code */
+            code: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3137,6 +3239,76 @@ export interface operations {
             };
         };
     };
+    request_booking_api_v1_public_psychologists__slug__booking_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequestResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_booking_request_api_v1_public_booking_requests__request_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingConfirmationResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     book_appointment_api_v1_appointments_post: {
         parameters: {
             query?: never;
@@ -3456,5 +3628,5 @@ export const cancellationReasonValues: ReadonlyArray<FlattenedDeepRequired<compo
 export const changeAppointmentStatusRequestStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChangeAppointmentStatusRequest"]["status"]> = ["confirmed", "completed", "cancelled", "no_show"];
 export const changeAppointmentStatusRequestCancellation_reasonAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChangeAppointmentStatusRequest"]["cancellation_reason"]> = ["client_request", "psychologist_request", "late_cancellation", "other"];
 export const deliveryModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeliveryMode"]> = ["in_person", "online"];
-export const errorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ErrorCode"]> = ["APPOINTMENT_NOT_STARTED", "BAD_REQUEST", "CANCELLATION_WINDOW_CLOSED", "CANNOT_TARGET_SELF", "CLIENT_HAS_ACTIVE_APPOINTMENTS", "CSRF_INVALID", "DATE_RANGE_INVALID", "EMAIL_NOT_VERIFIED", "EMAIL_TAKEN", "FORBIDDEN", "HTTP_ERROR", "INTERNAL_ERROR", "INVALID_BIRTH_DATE", "INVALID_CODE", "INVALID_CREDENTIALS", "INVALID_STATUS_TRANSITION", "INVALID_TIME_RANGE", "INVALID_TOKEN", "METHOD_NOT_ALLOWED", "MFA_REQUIRED", "NOT_AUTHENTICATED", "NOT_FOUND", "PSYCHOLOGIST_ID_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SLOT_TAKEN", "SLOT_UNAVAILABLE", "SLUG_TAKEN", "TIME_OFF_CONFLICT", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_STATE_INVALID", "VALIDATION_ERROR", "WEAK_PASSWORD", "WHATSAPP_NUMBER_REQUIRED"];
+export const errorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ErrorCode"]> = ["APPOINTMENT_NOT_STARTED", "BAD_REQUEST", "BOOKING_DISABLED", "BOOKING_REQUEST_CLOSED", "CANCELLATION_WINDOW_CLOSED", "CANNOT_TARGET_SELF", "CLIENT_HAS_ACTIVE_APPOINTMENTS", "CSRF_INVALID", "DATE_RANGE_INVALID", "EMAIL_NOT_VERIFIED", "EMAIL_TAKEN", "FORBIDDEN", "HTTP_ERROR", "INTERNAL_ERROR", "INVALID_BIRTH_DATE", "INVALID_CODE", "INVALID_CREDENTIALS", "INVALID_STATUS_TRANSITION", "INVALID_TIME_RANGE", "INVALID_TOKEN", "KVKK_VERSION_OUTDATED", "METHOD_NOT_ALLOWED", "MFA_REQUIRED", "NOT_AUTHENTICATED", "NOT_FOUND", "PSYCHOLOGIST_ID_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SLOT_TAKEN", "SLOT_UNAVAILABLE", "SLUG_TAKEN", "TIME_OFF_CONFLICT", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_STATE_INVALID", "VALIDATION_ERROR", "WEAK_PASSWORD", "WHATSAPP_NUMBER_REQUIRED"];
 export const userRoleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["UserRole"]> = ["admin", "psychologist", "client"];

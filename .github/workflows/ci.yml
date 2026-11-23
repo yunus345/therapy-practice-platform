@@ -66,6 +66,7 @@ jobs:
       TEST_DATABASE_URL: postgresql+asyncpg://seans_app:ci-app-password@localhost:5432/seans_test
       CSRF_SECRET: ci-only-csrf-secret-not-used-anywhere-else
       TOTP_ENCRYPTION_KEY: ci-only-totp-key-not-used-anywhere-else
+      BOOKING_CODE_SECRET: ci-only-booking-code-key-not-used-anywhere-else
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -122,6 +123,7 @@ jobs:
       MIGRATION_DATABASE_URL: postgresql+asyncpg://seans_owner:ci-owner-password@localhost:5432/seans
       CSRF_SECRET: ci-only-csrf-secret-not-used-anywhere-else
       TOTP_ENCRYPTION_KEY: ci-only-totp-key-not-used-anywhere-else
+      BOOKING_CODE_SECRET: ci-only-booking-code-key-not-used-anywhere-else
       FRONTEND_ORIGIN: http://localhost:3000
     services:
       postgres:

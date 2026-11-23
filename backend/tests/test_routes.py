@@ -39,6 +39,8 @@ ROUTES = [
     ("DELETE", "/staff/time-off/{time_off_id}", PSYCHOLOGIST),
     ("GET", "/public/psychologists/{slug}", PUBLIC),
     ("GET", "/public/psychologists/{slug}/slots", PUBLIC),
+    ("POST", "/public/psychologists/{slug}/booking-requests", PUBLIC),
+    ("POST", "/public/booking-requests/{request_id}/verify", PUBLIC),
     ("POST", "/appointments", CLIENT),
     ("GET", "/me/appointments", CLIENT),
     ("POST", "/appointments/{appointment_id}/cancel", CLIENT),

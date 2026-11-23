@@ -122,6 +122,7 @@ def make_settings() -> SettingsFactory:
             "migration_database_url": test_database_url(),
             "csrf_secret": STRONG_SECRET,
             "totp_encryption_key": STRONG_SECRET,
+            "booking_code_secret": STRONG_SECRET,
         }
         return Settings.model_validate(values | overrides)
 

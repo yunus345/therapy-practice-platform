@@ -20,6 +20,8 @@ from app.modules.scheduling.models import (
     AppointmentStatusHistory,
     AvailabilityRule,
     BookingChannel,
+    BookingRequest,
+    BookingRequestStatus,
     CancellationReason,
     TimeOff,
 )
@@ -202,6 +204,10 @@ async def test_status_update_into_overlap_is_rejected(
         (
             {"status": AppointmentStatus.CANCELLED, "cancelled_at": START},
             "ck_appointments_cancellation_reason_matches_status",
+        ),
+        (
+            {"booking_channel": BookingChannel.STAFF, "booked_by_user_id": None},
+            "ck_appointments_staff_booking_has_booker",
         ),
     ],
 )
@@ -488,3 +494,71 @@ async def test_application_role_has_no_schema_privileges(
     with pytest.raises(DBAPIError, match=r"must be owner|permission denied"):
         async with db_session.begin_nested():
             await db_session.execute(text(statement))
+
+
+async def test_an_online_booking_needs_no_booking_user(
+    db_session: AsyncSession, appointments: AppointmentFactory
+) -> None:
+    await add(db_session, appointments.build(booked_by_user_id=None))
+
+
+def booking_request(appointments: AppointmentFactory, **overrides: Any) -> BookingRequest:
+    values: dict[str, Any] = {
+        "psychologist_id": appointments.psychologist_id,
+        "service_id": appointments.service.id,
+        "starts_at": START,
+        "first_name": "A",
+        "last_name": "B",
+        "email": "a@example.com",
+        "phone": "+905320000000",
+        "kvkk_disclosure_version": "1.0",
+        "code_hash": "0" * 64,
+        "expires_at": START,
+    }
+    return BookingRequest(**(values | overrides))
+
+
+@pytest.mark.parametrize(
+    ("overrides", "constraint"),
+    [
+        ({"email": None}, "ck_booking_requests_personal_fields_until_anonymized"),
+        ({"phone": None}, "ck_booking_requests_personal_fields_until_anonymized"),
+        ({"anonymized_at": START}, "ck_booking_requests_no_personal_fields_after_anonymized"),
+        (
+            {
+                "anonymized_at": START,
+                "first_name": None,
+                "last_name": None,
+                "email": None,
+                "phone": None,
+                "ip_address": "192.0.2.1",
+            },
+            "ck_booking_requests_no_personal_fields_after_anonymized",
+        ),
+        ({"status": BookingRequestStatus.BOOKED}, "ck_booking_requests_booked_has_appointment"),
+        ({"failed_attempts": -1}, "ck_booking_requests_failed_attempts_not_negative"),
+    ],
+)
+async def test_booking_request_checks(
+    db_session: AsyncSession,
+    appointments: AppointmentFactory,
+    overrides: dict[str, Any],
+    constraint: str,
+) -> None:
+    await assert_rejected(db_session, booking_request(appointments, **overrides), constraint)
+
+
+async def test_an_anonymized_request_keeps_no_personal_fields(
+    db_session: AsyncSession, appointments: AppointmentFactory
+) -> None:
+    anonymous = booking_request(
+        appointments,
+        first_name=None,
+        last_name=None,
+        email=None,
+        phone=None,
+        anonymized_at=START,
+        status=BookingRequestStatus.EXPIRED,
+    )
+
+    await add(db_session, anonymous)

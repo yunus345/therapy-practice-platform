@@ -27,6 +27,13 @@ class ConsentService:
             )
         )
 
+    async def ensure_kvkk_disclosure(
+        self, client_id: uuid.UUID, version: str, ip_address: str | None
+    ) -> None:
+        """Record an acknowledgement from the client, unless this version already has one."""
+        if not await self._repository.has_active(client_id, ConsentType.KVKK_DISCLOSURE, version):
+            await self.record_kvkk_disclosure(client_id, version, ip_address=ip_address)
+
 
 def build_consent_service(session: AsyncSession) -> ConsentService:
     return ConsentService(ConsentRepository(session))

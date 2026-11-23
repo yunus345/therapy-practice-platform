@@ -144,3 +144,20 @@ class ClientRepository:
                 index_elements=["psychologist_id", "client_id"], set_={"ended_at": None}
             )
         )
+
+    async def find_for_booking(self, psychologist_id: uuid.UUID, email: str) -> Sequence[Client]:
+        """Clients of the psychologist, past or present, with this email; the newest first."""
+        result = await self._session.scalars(
+            select(Client)
+            .join(PsychologistClient, PsychologistClient.client_id == Client.id)
+            .where(
+                PsychologistClient.psychologist_id == psychologist_id,
+                Client.email == email,
+                Client.deleted_at.is_(None),
+            )
+            .order_by(Client.created_at.desc(), Client.id.desc())
+        )
+        return result.all()
+
+    async def get(self, client_id: uuid.UUID) -> Client | None:
+        return await self._session.get(Client, client_id)

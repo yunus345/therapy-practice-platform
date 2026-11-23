@@ -46,6 +46,28 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+BOOKING_CODE_DIGITS = 6
+
+
+def generate_booking_code() -> str:
+    return f"{secrets.randbelow(10**BOOKING_CODE_DIGITS):0{BOOKING_CODE_DIGITS}d}"
+
+
+def hash_booking_code(secret: str, request_id: str, code: str) -> str:
+    """Hash a short code with a key and bind it to its request.
+
+    A plain hash of six digits is reversed in moments by anyone who reads the database;
+    without the key, a leaked hash is worthless.
+    """
+    message = f"{request_id}:{code}".encode()
+    return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
+
+
+def booking_code_matches(secret: str, request_id: str, code: str, expected_hash: str) -> bool:
+    """Compare in constant time, so that response timing reveals nothing about the code."""
+    return hmac.compare_digest(hash_booking_code(secret, request_id, code), expected_hash)
+
+
 def _derive_key(secret: str, purpose: bytes) -> bytes:
     return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=purpose).derive(
         secret.encode()

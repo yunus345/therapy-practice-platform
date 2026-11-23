@@ -2044,6 +2044,114 @@
         }
       }
     },
+    "/api/v1/public/psychologists/{slug}/booking-requests": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "summary": "Request Booking",
+        "description": "Email a code for a slot. The answer is the same whoever the email belongs to.",
+        "operationId": "request_booking_api_v1_public_psychologists__slug__booking_requests_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\x00]*$",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking-requests/{request_id}/verify": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "summary": "Verify Booking Request",
+        "operationId": "verify_booking_request_api_v1_public_booking_requests__request_id__verify_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingConfirmationResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/appointments": {
       "post": {
         "tags": [
@@ -2811,6 +2919,35 @@
         ],
         "title": "BookingChannel"
       },
+      "BookingConfirmationResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatus"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "starts_at",
+          "ends_at",
+          "timezone"
+        ],
+        "title": "BookingConfirmationResponse"
+      },
       "BookingMode": {
         "type": "string",
         "enum": [
@@ -2820,6 +2957,26 @@
         ],
         "title": "BookingMode",
         "description": "How visitors book: online with an email code, through WhatsApp, or either way."
+      },
+      "BookingRequestResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "expires_at"
+        ],
+        "title": "BookingRequestResponse"
       },
       "CancellationReason": {
         "type": "string",
@@ -3090,6 +3247,69 @@
           "valid_from"
         ],
         "title": "CreateAvailabilityRuleRequest"
+      },
+      "CreateBookingRequest": {
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Service Id"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Last Name"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9][0-9 ()-]{8,18}[0-9]$",
+            "title": "Phone"
+          },
+          "kvkk_disclosure_version": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Kvkk Disclosure Version"
+          },
+          "kvkk_acknowledged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Kvkk Acknowledged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_id",
+          "starts_at",
+          "first_name",
+          "last_name",
+          "email",
+          "phone",
+          "kvkk_disclosure_version",
+          "kvkk_acknowledged"
+        ],
+        "title": "CreateBookingRequest",
+        "description": "A visitor's request for a slot. It never asks for anything about their health."
       },
       "CreateClientRequest": {
         "properties": {
@@ -3376,6 +3596,8 @@
         "enum": [
           "APPOINTMENT_NOT_STARTED",
           "BAD_REQUEST",
+          "BOOKING_DISABLED",
+          "BOOKING_REQUEST_CLOSED",
           "CANCELLATION_WINDOW_CLOSED",
           "CANNOT_TARGET_SELF",
           "CLIENT_HAS_ACTIVE_APPOINTMENTS",
@@ -3392,6 +3614,7 @@
           "INVALID_STATUS_TRANSITION",
           "INVALID_TIME_RANGE",
           "INVALID_TOKEN",
+          "KVKK_VERSION_OUTDATED",
           "METHOD_NOT_ALLOWED",
           "MFA_REQUIRED",
           "NOT_AUTHENTICATED",
@@ -4384,8 +4607,15 @@
             "$ref": "#/components/schemas/BookingChannel"
           },
           "booked_by_user_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Booked By User Id"
           },
           "rescheduled_from_id": {
@@ -5143,6 +5373,20 @@
           "client"
         ],
         "title": "UserRole"
+      },
+      "VerifyBookingRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "VerifyBookingRequest"
       }
     }
   }

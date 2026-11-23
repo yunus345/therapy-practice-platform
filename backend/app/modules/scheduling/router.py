@@ -16,15 +16,24 @@ from app.modules.auth.dependencies import (
     RequestMetaDep,
     SettingsDep,
     StaffActor,
+    get_email_queue,
     session_rate_limit_key,
 )
+from app.modules.notifications.service import EmailQueue
 from app.modules.scheduling.models import AppointmentStatus, AppointmentWhen
+from app.modules.scheduling.public_booking import (
+    PublicBookingService,
+    build_public_booking_service,
+)
 from app.modules.scheduling.schemas import (
     AvailabilityRuleResponse,
     BookAppointmentRequest,
+    BookingConfirmationResponse,
+    BookingRequestResponse,
     ChangeAppointmentStatusRequest,
     ClientAppointmentResponse,
     CreateAvailabilityRuleRequest,
+    CreateBookingRequest,
     CreateStaffAppointmentRequest,
     CreateTimeOffRequest,
     PublicProfileResponse,
@@ -34,6 +43,7 @@ from app.modules.scheduling.schemas import (
     TimeOffResponse,
     UpdateAvailabilityRuleRequest,
     UpdateTimeOffRequest,
+    VerifyBookingRequest,
 )
 from app.modules.scheduling.service import SchedulingService, build_scheduling_service
 
@@ -63,8 +73,18 @@ def get_public_scheduling_service(
     return build_scheduling_service(session, settings, clock)
 
 
+def get_public_booking_service(
+    session: WriteSession,
+    emails: Annotated[EmailQueue, Depends(get_email_queue)],
+    settings: SettingsDep,
+    clock: ClockDep,
+) -> PublicBookingService:
+    return build_public_booking_service(session, emails, settings, clock)
+
+
 SchedulingServiceDep = Annotated[SchedulingService, Depends(get_scheduling_service)]
 PublicSchedulingDep = Annotated[SchedulingService, Depends(get_public_scheduling_service)]
+PublicBookingDep = Annotated[PublicBookingService, Depends(get_public_booking_service)]
 
 
 @router.get("/staff/availability-rules")
@@ -188,6 +208,33 @@ async def get_public_slots(
 ) -> SlotsResponse:
     slots = await scheduling.get_public_slots(slug, service_id, from_date, to_date)
     return SlotsResponse.model_validate(slots)
+
+
+@router.post(
+    "/public/psychologists/{slug}/booking-requests",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Public, Depends(RateLimit("public.booking_requests", 10, ONE_HOUR))],
+)
+async def request_booking(
+    slug: PublicSlug, body: CreateBookingRequest, booking: PublicBookingDep, meta: RequestMetaDep
+) -> BookingRequestResponse:
+    """Email a code for a slot. The answer is the same whoever the email belongs to."""
+    created = await booking.request_booking(slug, body, ip_address=meta.ip_address)
+    return BookingRequestResponse.model_validate(created)
+
+
+@router.post(
+    "/public/booking-requests/{request_id}/verify",
+    dependencies=[Public, Depends(RateLimit("public.booking_verify", 20, ONE_HOUR))],
+)
+async def verify_booking_request(
+    request_id: uuid.UUID,
+    body: VerifyBookingRequest,
+    booking: PublicBookingDep,
+    meta: RequestMetaDep,
+) -> BookingConfirmationResponse:
+    confirmation = await booking.verify(request_id, body.code, ip_address=meta.ip_address)
+    return BookingConfirmationResponse.model_validate(confirmation)
 
 
 @router.post(

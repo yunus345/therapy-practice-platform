@@ -31,7 +31,8 @@ class Client(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # example within a family, so staff decide for clients they register; online bookings
     # opt in, because the client gave the address themselves.
     email_notifications: Mapped[bool] = mapped_column(server_default=text("false"))
-    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    # Null for clients created by an online booking, who have no account.
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     deleted_at: Mapped[datetime | None]
 
     @property

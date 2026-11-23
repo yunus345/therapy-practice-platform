@@ -44,6 +44,20 @@ class AuditAction(StrEnum):
     APPOINTMENT_CREATED = "appointments.created"
     APPOINTMENT_STATUS_CHANGED = "appointments.status_changed"
     APPOINTMENT_RESCHEDULED = "appointments.rescheduled"
+    BOOKING_REQUESTED = "booking.requested"
+    BOOKING_CODE_FAILED = "booking.code_failed"
+
+
+class ClientChannel(StrEnum):
+    """How a client without an account reached the system."""
+
+    BOOKING_REQUEST = "booking_request"
+    BOOKING_LINK = "booking_link"
+
+
+def anonymous_client(via: ClientChannel) -> dict[str, str]:
+    """Metadata that names the actor of an entry whose actor_user_id is null: a client."""
+    return {"actor": "client", "via": via}
 
 
 class AuditService:

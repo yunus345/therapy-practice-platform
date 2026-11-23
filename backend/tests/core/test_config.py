@@ -15,6 +15,7 @@ def set_valid_env(monkeypatch: pytest.MonkeyPatch, environment: Environment) -> 
     monkeypatch.setenv("MIGRATION_DATABASE_URL", SAFE_URL)
     monkeypatch.setenv("CSRF_SECRET", STRONG_SECRET)
     monkeypatch.setenv("TOTP_ENCRYPTION_KEY", STRONG_SECRET)
+    monkeypatch.setenv("BOOKING_CODE_SECRET", STRONG_SECRET)
     monkeypatch.setenv("REQUIRE_STAFF_2FA", "true")
     monkeypatch.setenv("FRONTEND_ORIGIN", "https://app.example.com")
 
@@ -38,7 +39,13 @@ def test_environment_defaults_to_production(monkeypatch: pytest.MonkeyPatch) -> 
 
 @pytest.mark.parametrize(
     "name",
-    ["DATABASE_URL", "MIGRATION_DATABASE_URL", "CSRF_SECRET", "TOTP_ENCRYPTION_KEY"],
+    [
+        "DATABASE_URL",
+        "MIGRATION_DATABASE_URL",
+        "CSRF_SECRET",
+        "TOTP_ENCRYPTION_KEY",
+        "BOOKING_CODE_SECRET",
+    ],
 )
 @pytest.mark.parametrize("environment", list(Environment))
 def test_missing_required_setting_is_rejected(
@@ -59,6 +66,8 @@ def test_missing_required_setting_is_rejected(
         ("CSRF_SECRET", "too-short"),
         ("TOTP_ENCRYPTION_KEY", PLACEHOLDER_SECRET),
         ("TOTP_ENCRYPTION_KEY", "too-short"),
+        ("BOOKING_CODE_SECRET", PLACEHOLDER_SECRET),
+        ("BOOKING_CODE_SECRET", "too-short"),
         ("DATABASE_URL", "postgresql+asyncpg://app:change-me@localhost/seans"),
         ("MIGRATION_DATABASE_URL", "postgresql+asyncpg://app:change-me@localhost/seans"),
     ],

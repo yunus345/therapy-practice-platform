@@ -7,14 +7,25 @@ from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
+    EmailStr,
     Field,
     PlainSerializer,
+    StringConstraints,
     WithJsonSchema,
     model_validator,
 )
 from pydantic_core import PydanticCustomError
 
-from app.core.schemas import PatchModel, ProfileSlug, UtcDatetime, bounded_text
+from app.core.schemas import (
+    NO_NUL_PATTERN,
+    PatchModel,
+    PersonName,
+    Phone,
+    ProfileSlug,
+    StrictTrue,
+    UtcDatetime,
+    bounded_text,
+)
 from app.modules.catalog.models import DeliveryMode
 from app.modules.catalog.schemas import OfferedServiceResponse
 from app.modules.scheduling.models import AppointmentStatus, BookingChannel, CancellationReason
@@ -218,10 +229,46 @@ class StaffAppointmentResponse(BaseModel):
     price_amount: Decimal
     currency: str
     booking_channel: BookingChannel
-    booked_by_user_id: uuid.UUID
+    booked_by_user_id: uuid.UUID | None
     rescheduled_from_id: uuid.UUID | None
     cancelled_at: datetime | None
     cancelled_by_user_id: uuid.UUID | None
     cancellation_reason: CancellationReason | None
     created_at: datetime
     updated_at: datetime
+
+
+class CreateBookingRequest(BaseModel):
+    """A visitor's request for a slot. It never asks for anything about their health."""
+
+    service_id: uuid.UUID
+    starts_at: UtcDatetime
+    first_name: PersonName
+    last_name: PersonName
+    email: EmailStr
+    phone: Phone
+    # The version shown to the visitor, so that the consent names what they read.
+    kvkk_disclosure_version: Annotated[
+        str, StringConstraints(min_length=1, max_length=32, pattern=NO_NUL_PATTERN)
+    ]
+    kvkk_acknowledged: StrictTrue
+
+
+class BookingRequestResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    expires_at: datetime
+
+
+class VerifyBookingRequest(BaseModel):
+    code: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
+
+
+class BookingConfirmationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: AppointmentStatus
+    starts_at: datetime
+    ends_at: datetime
+    timezone: str
