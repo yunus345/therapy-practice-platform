@@ -11,6 +11,7 @@ service's internal helpers. Both live in this module.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,16 +26,20 @@ from app.modules.audit.service import (
     anonymous_client,
     build_audit_service,
 )
+from app.modules.catalog.models import DeliveryMode
 from app.modules.catalog.service import CatalogService, build_catalog_service
 from app.modules.clients.service import ClientService, build_client_service
 from app.modules.consent.service import ConsentService, build_consent_service
 from app.modules.notifications.service import Email, EmailQueue, EmailTemplate
+from app.modules.scheduling.manage_links import ManageLinks
 from app.modules.scheduling.models import (
+    ACTIVE_STATUSES,
     Appointment,
     AppointmentStatus,
     BookingChannel,
     BookingRequest,
     BookingRequestStatus,
+    CancellationReason,
 )
 from app.modules.scheduling.repository import SchedulingRepository
 from app.modules.scheduling.schemas import CreateBookingRequest
@@ -96,6 +101,14 @@ class BookingDisabledSinceRequestError(BookingDisabledError):
     keep_transaction = True
 
 
+class BookingLinkInvalidError(AppError):
+    """One answer for unknown, revoked and expired links, so none can be told apart."""
+
+    status_code = 404
+    code = ErrorCode.BOOKING_LINK_INVALID
+    message = "This link is invalid or has expired."
+
+
 @dataclass(frozen=True)
 class BookingRequestCreated:
     id: uuid.UUID
@@ -110,6 +123,26 @@ class BookingConfirmation:
     starts_at: datetime
     ends_at: datetime
     timezone: str
+
+
+@dataclass(frozen=True)
+class ManagedBooking:
+    """An appointment as its link shows it: only what the client needs."""
+
+    status: AppointmentStatus
+    starts_at: datetime
+    ends_at: datetime
+    timezone: str
+    service_id: uuid.UUID
+    service_name: str
+    delivery_mode: DeliveryMode
+    psychologist_name: str
+    psychologist_slug: str
+    can_cancel: bool
+    can_reschedule: bool
+
+
+LINK_PERFORMER = Performer(None, ClientChannel.BOOKING_LINK)
 
 
 class PublicBookingService:
@@ -136,6 +169,7 @@ class PublicBookingService:
         self._emails = emails
         self._settings = settings
         self._clock = clock
+        self._links = ManageLinks(repository, settings, clock)
 
     async def request_booking(
         self, slug: str, request: CreateBookingRequest, *, ip_address: str | None
@@ -262,11 +296,94 @@ class PublicBookingService:
         row.needs_review = match.needs_review
         row.details_differ = match.details_differ
         await self._repository.flush()
+        await self._links.issue(appointment)
         return BookingConfirmation(
             status=appointment.status,
             starts_at=appointment.starts_at,
             ends_at=appointment.ends_at,
             timezone=profile.timezone,
+        )
+
+    async def view_booking(self, token: str | None) -> ManagedBooking:
+        appointment_id = await self._require_link(token)
+        appointment = await self._repository.get_appointment_by_id(appointment_id)
+        if appointment is None:
+            raise BookingLinkInvalidError
+        return await self._managed_view(appointment)
+
+    async def cancel_booking(self, token: str | None, *, ip_address: str | None) -> ManagedBooking:
+        """Cancel within the cancellation window. Later, only the psychologist can."""
+        appointment_id = await self._require_link(token)
+        appointment, _ = await self._scheduling._lock_for_client_change(None, appointment_id)
+        await self._scheduling._transition(
+            appointment,
+            AppointmentStatus.CANCELLED,
+            LINK_PERFORMER,
+            CancellationReason.CLIENT_REQUEST,
+            ip_address=ip_address,
+        )
+        return await self._managed_view(appointment)
+
+    async def reschedule_booking(
+        self, token: str | None, starts_at: datetime, *, ip_address: str | None
+    ) -> ManagedBooking:
+        """Move the appointment to another free slot under the online booking rules.
+
+        The old link stops working, and the new appointment gets a link of its own.
+        """
+        appointment_id = await self._require_link(token)
+        old, unlocked_profile = await self._scheduling._lock_for_client_change(None, appointment_id)
+        active = await self._users.get_active_profile_by_slug(unlocked_profile.slug)
+        if active is None:
+            raise SlotUnavailableError
+        profile = await self._scheduling._lock_for_booking(active)
+        if profile.booking_mode not in ONLINE_MODES:
+            raise BookingDisabledError
+        appointment = await self._scheduling._reschedule(
+            old,
+            LINK_PERFORMER,
+            starts_at,
+            status=_booked_status(profile),
+            channel=BookingChannel.ONLINE,
+            ensure_free=partial(self._scheduling._ensure_bookable, profile),
+            ip_address=ip_address,
+        )
+        await self._links.revoke(old.id)
+        await self._links.issue(appointment)
+        return await self._managed_view(appointment)
+
+    async def _require_link(self, token: str | None) -> uuid.UUID:
+        appointment_id = await self._links.resolve(token)
+        if appointment_id is None:
+            raise BookingLinkInvalidError
+        return appointment_id
+
+    async def _managed_view(self, appointment: Appointment) -> ManagedBooking:
+        profile = await self._users.get_profile(appointment.psychologist_id)
+        assert profile is not None  # noqa: S101  (a foreign key guarantees it)
+        summaries = await self._catalog.get_service_summaries({appointment.service_id})
+        service = summaries[appointment.service_id]
+        window = timedelta(hours=profile.cancellation_window_hours)
+        can_cancel = (
+            appointment.status in ACTIVE_STATUSES
+            and self._clock() <= appointment.starts_at - window
+        )
+        takes_bookings = profile.booking_mode in ONLINE_MODES and (
+            await self._users.get_active_profile_by_slug(profile.slug) is not None
+        )
+        names = (profile.title, profile.first_name, profile.last_name)
+        return ManagedBooking(
+            status=appointment.status,
+            starts_at=appointment.starts_at,
+            ends_at=appointment.ends_at,
+            timezone=profile.timezone,
+            service_id=appointment.service_id,
+            service_name=service.name,
+            delivery_mode=service.delivery_mode,
+            psychologist_name=" ".join(name for name in names if name),
+            psychologist_slug=profile.slug,
+            can_cancel=can_cancel,
+            can_reschedule=can_cancel and takes_bookings,
         )
 
     async def _ensure_email_allowance(self, email: str, now: datetime) -> None:

@@ -2152,6 +2152,167 @@
         }
       }
     },
+    "/api/v1/public/booking": {
+      "get": {
+        "tags": [
+          "scheduling"
+        ],
+        "summary": "Get Managed Booking",
+        "operationId": "get_managed_booking_api_v1_public_booking_get",
+        "parameters": [
+          {
+            "name": "X-Booking-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Booking-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedBookingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/cancel": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "summary": "Cancel Managed Booking",
+        "operationId": "cancel_managed_booking_api_v1_public_booking_cancel_post",
+        "parameters": [
+          {
+            "name": "X-Booking-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Booking-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedBookingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/reschedule": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "summary": "Reschedule Managed Booking",
+        "description": "Move the appointment. The answer shows the new one; its link arrives by email.",
+        "operationId": "reschedule_managed_booking_api_v1_public_booking_reschedule_post",
+        "parameters": [
+          {
+            "name": "X-Booking-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Booking-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleAppointmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedBookingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/appointments": {
       "post": {
         "tags": [
@@ -3597,6 +3758,7 @@
           "APPOINTMENT_NOT_STARTED",
           "BAD_REQUEST",
           "BOOKING_DISABLED",
+          "BOOKING_LINK_INVALID",
           "BOOKING_REQUEST_CLOSED",
           "CANCELLATION_WINDOW_CLOSED",
           "CANNOT_TARGET_SELF",
@@ -3679,6 +3841,71 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "ManagedBookingResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatus"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "service_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Service Id"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name"
+          },
+          "delivery_mode": {
+            "$ref": "#/components/schemas/DeliveryMode"
+          },
+          "psychologist_name": {
+            "type": "string",
+            "title": "Psychologist Name"
+          },
+          "psychologist_slug": {
+            "type": "string",
+            "title": "Psychologist Slug"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "can_reschedule": {
+            "type": "boolean",
+            "title": "Can Reschedule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "starts_at",
+          "ends_at",
+          "timezone",
+          "service_id",
+          "service_name",
+          "delivery_mode",
+          "psychologist_name",
+          "psychologist_slug",
+          "can_cancel",
+          "can_reschedule"
+        ],
+        "title": "ManagedBookingResponse",
+        "description": "An allow-list of what the client's private link shows."
       },
       "MeResponse": {
         "properties": {

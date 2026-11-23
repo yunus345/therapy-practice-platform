@@ -81,6 +81,7 @@
     "APPOINTMENT_NOT_STARTED": "Randevu henüz başlamadığı için bu işlem yapılamaz.",
     "BAD_REQUEST": "İstek işlenemedi.",
     "BOOKING_DISABLED": "Bu psikolog şu anda çevrim içi randevu almıyor.",
+    "BOOKING_LINK_INVALID": "Bu bağlantı geçersiz veya süresi dolmuş. Güncel bağlantı için son e-postanızı kontrol edin.",
     "BOOKING_REQUEST_CLOSED": "Bu randevu talebinin süresi doldu veya artık kullanılamıyor. Lütfen yeniden randevu talep edin.",
     "CANCELLATION_WINDOW_CLOSED": "İptal süresi sona erdi.",
     "CANNOT_TARGET_SELF": "Bu işlem kendi hesabınıza uygulanamaz.",

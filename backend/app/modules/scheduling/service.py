@@ -576,7 +576,7 @@ class SchedulingService:
         client = await self._clients.get_for_user(actor.user_id)
         if client is None:
             raise NotFoundError
-        appointment, _ = await self._lock_for_client_change(client, appointment_id)
+        appointment, _ = await self._lock_for_client_change(client.id, appointment_id)
         await self._transition(
             appointment,
             AppointmentStatus.CANCELLED,
@@ -597,7 +597,7 @@ class SchedulingService:
         """Move the client's session to another free slot. Its service is not read again."""
         actor.require_role(UserRole.CLIENT)
         client = await self._verified_client(actor)
-        old, unlocked_profile = await self._lock_for_client_change(client, appointment_id)
+        old, unlocked_profile = await self._lock_for_client_change(client.id, appointment_id)
         # Unlike the service, which may be gone by now, the psychologist must still take bookings.
         if await self._users.get_active_profile_by_slug(unlocked_profile.slug) is None:
             raise SlotUnavailableError
@@ -808,10 +808,16 @@ class SchedulingService:
         return await self._users.lock_profile(profile.user_id, exclusive=True)
 
     async def _lock_for_client_change(
-        self, client: Client, appointment_id: uuid.UUID
+        self, client_id: uuid.UUID | None, appointment_id: uuid.UUID
     ) -> tuple[Appointment, PsychologistProfile]:
-        """Lock an appointment of a client who wants to cancel or move it, if still allowed."""
-        appointment = await self._repository.lock_client_appointment(client.id, appointment_id)
+        """Lock an appointment of a client who wants to cancel or move it, if still allowed.
+
+        Without a client, the caller has authorized access to the appointment itself.
+        """
+        if client_id is None:
+            appointment = await self._repository.lock_appointment(appointment_id)
+        else:
+            appointment = await self._repository.lock_client_appointment(client_id, appointment_id)
         if appointment is None:
             raise NotFoundError
         now = self._clock()

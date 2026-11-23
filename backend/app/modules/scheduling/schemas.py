@@ -272,3 +272,21 @@ class BookingConfirmationResponse(BaseModel):
     starts_at: datetime
     ends_at: datetime
     timezone: str
+
+
+class ManagedBookingResponse(BaseModel):
+    """An allow-list of what the client's private link shows."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    status: AppointmentStatus
+    starts_at: datetime
+    ends_at: datetime
+    timezone: str
+    service_id: uuid.UUID
+    service_name: str
+    delivery_mode: DeliveryMode
+    psychologist_name: str
+    psychologist_slug: str
+    can_cancel: bool
+    can_reschedule: bool

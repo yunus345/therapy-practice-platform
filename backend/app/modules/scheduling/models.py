@@ -190,3 +190,18 @@ class BookingRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     details_differ: Mapped[bool] = mapped_column(server_default=text("false"))
     ip_address: Mapped[str | None] = mapped_column(INET)
     anonymized_at: Mapped[datetime | None]
+
+
+class BookingToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Access to one appointment for the client, through the link in their emails.
+
+    Only the hash is stored. A token expires when its appointment ends; a reschedule
+    revokes it, and the new appointment gets a token of its own.
+    """
+
+    __tablename__ = "booking_tokens"
+
+    appointment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("appointments.id"), unique=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime]
+    revoked_at: Mapped[datetime | None]

@@ -20,6 +20,8 @@ logger = structlog.get_logger(__name__)
 
 REQUEST_ID_HEADER = "X-Request-ID"
 CSRF_HEADER = "X-CSRF-Token"
+# Carries the token of a client's booking link, which must never appear in a URL.
+BOOKING_TOKEN_HEADER = "X-Booking-Token"  # noqa: S105  (a header name, not a secret)
 
 API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
 # Swagger UI loads its assets from a CDN. /docs exists only outside production.
@@ -144,7 +146,7 @@ def register_middleware(app: FastAPI, settings: Settings) -> None:
         allow_origins=[settings.frontend_origin],
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-        allow_headers=["Content-Type", CSRF_HEADER],
+        allow_headers=["Content-Type", CSRF_HEADER, BOOKING_TOKEN_HEADER],
         expose_headers=[REQUEST_ID_HEADER],
     )
     app.add_middleware(

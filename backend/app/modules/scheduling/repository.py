@@ -28,6 +28,7 @@ from app.modules.scheduling.models import (
     AvailabilityRule,
     BookingRequest,
     BookingRequestStatus,
+    BookingToken,
     TimeOff,
 )
 
@@ -105,7 +106,8 @@ class SchedulingRepository:
         self._session = session
 
     async def add(
-        self, row: AvailabilityRule | TimeOff | AppointmentStatusHistory | BookingRequest
+        self,
+        row: AvailabilityRule | TimeOff | AppointmentStatusHistory | BookingRequest | BookingToken,
     ) -> None:
         self._session.add(row)
         await self._session.flush()
@@ -145,6 +147,12 @@ class SchedulingRepository:
         return await self._lock_appointment(
             Appointment.id == appointment_id, Appointment.client_id == client_id
         )
+
+    async def lock_appointment(self, appointment_id: uuid.UUID) -> Appointment | None:
+        return await self._lock_appointment(Appointment.id == appointment_id)
+
+    async def get_appointment_by_id(self, appointment_id: uuid.UUID) -> Appointment | None:
+        return await self._session.get(Appointment, appointment_id)
 
     async def lock_psychologist_appointment(
         self, psychologist_id: uuid.UUID, appointment_id: uuid.UUID
@@ -418,3 +426,16 @@ class SchedulingRepository:
             .execution_options(synchronize_session=False)
         )
         return len(result.all())
+
+    async def get_booking_token(self, token_hash: str) -> BookingToken | None:
+        return await self._session.scalar(
+            select(BookingToken).where(BookingToken.token_hash == token_hash)
+        )
+
+    async def revoke_booking_token(self, appointment_id: uuid.UUID, now: datetime) -> None:
+        await self._session.execute(
+            update(BookingToken)
+            .where(BookingToken.appointment_id == appointment_id, BookingToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+            .execution_options(synchronize_session=False)
+        )

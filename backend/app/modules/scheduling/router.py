@@ -2,9 +2,10 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query, status
+from fastapi import APIRouter, Depends, Header, Path, Query, status
 
 from app.core.database import ReadSession, WriteSession
+from app.core.middleware import BOOKING_TOKEN_HEADER
 from app.core.pagination import Page, PageParamsDep
 from app.core.rate_limit import RateLimit
 from app.core.schemas import NO_NUL_PATTERN, UtcDatetime
@@ -36,6 +37,7 @@ from app.modules.scheduling.schemas import (
     CreateBookingRequest,
     CreateStaffAppointmentRequest,
     CreateTimeOffRequest,
+    ManagedBookingResponse,
     PublicProfileResponse,
     RescheduleAppointmentRequest,
     SlotsResponse,
@@ -58,6 +60,10 @@ BOOKING_RATE_LIMIT = Depends(
 )
 
 PublicSlug = Annotated[str, Path(max_length=100, pattern=NO_NUL_PATTERN)]
+# In a header, because proxies log full URLs. A missing token gets the same answer as a
+# wrong one.
+BookingToken = Annotated[str | None, Header(alias=BOOKING_TOKEN_HEADER, max_length=128)]
+BOOKING_LINK_RATE_LIMIT = Depends(RateLimit("public.booking_link", 30, ONE_HOUR))
 
 
 def get_scheduling_service(
@@ -235,6 +241,37 @@ async def verify_booking_request(
 ) -> BookingConfirmationResponse:
     confirmation = await booking.verify(request_id, body.code, ip_address=meta.ip_address)
     return BookingConfirmationResponse.model_validate(confirmation)
+
+
+@router.get("/public/booking", dependencies=[Public, BOOKING_LINK_RATE_LIMIT])
+async def get_managed_booking(
+    booking: PublicBookingDep, token: BookingToken = None
+) -> ManagedBookingResponse:
+    return ManagedBookingResponse.model_validate(await booking.view_booking(token))
+
+
+@router.post("/public/booking/cancel", dependencies=[Public, BOOKING_LINK_RATE_LIMIT])
+async def cancel_managed_booking(
+    booking: PublicBookingDep, meta: RequestMetaDep, token: BookingToken = None
+) -> ManagedBookingResponse:
+    managed = await booking.cancel_booking(token, ip_address=meta.ip_address)
+    return ManagedBookingResponse.model_validate(managed)
+
+
+@router.post(
+    "/public/booking/reschedule",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Public, BOOKING_LINK_RATE_LIMIT],
+)
+async def reschedule_managed_booking(
+    body: RescheduleAppointmentRequest,
+    booking: PublicBookingDep,
+    meta: RequestMetaDep,
+    token: BookingToken = None,
+) -> ManagedBookingResponse:
+    """Move the appointment. The answer shows the new one; its link arrives by email."""
+    managed = await booking.reschedule_booking(token, body.starts_at, ip_address=meta.ip_address)
+    return ManagedBookingResponse.model_validate(managed)
 
 
 @router.post(

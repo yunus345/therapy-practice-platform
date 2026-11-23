@@ -21,6 +21,7 @@ from app.modules.scheduling.models import (
     BookingChannel,
     BookingRequest,
     BookingRequestStatus,
+    BookingToken,
 )
 from app.modules.users.models import BookingMode, PsychologistProfile, User, UserRole
 from tests.conftest import (
@@ -490,6 +491,11 @@ class TestVerify:
         assert row.verified_at == NOW
         assert (row.appointment_id, row.client_id) == (appointment.id, client.id)
         assert (row.needs_review, row.details_differ) == (False, False)
+        token = await db_session.scalar(
+            select(BookingToken).where(BookingToken.appointment_id == appointment.id)
+        )
+        assert token is not None
+        assert token.expires_at == appointment.ends_at
 
     async def test_auto_confirmation_books_a_confirmed_appointment(
         self,
