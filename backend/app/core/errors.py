@@ -49,6 +49,7 @@ class ErrorCode(StrEnum):
     TWO_FACTOR_STATE_INVALID = "TWO_FACTOR_STATE_INVALID"
     VALIDATION_ERROR = "VALIDATION_ERROR"
     WEAK_PASSWORD = "WEAK_PASSWORD"  # noqa: S105  (an error code, not a secret)
+    WHATSAPP_NUMBER_REQUIRED = "WHATSAPP_NUMBER_REQUIRED"
 
 
 class ErrorBody(BaseModel):

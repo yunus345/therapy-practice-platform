@@ -61,7 +61,7 @@ from app.modules.scheduling.slots import (
 )
 from app.modules.scheduling.state_machine import ensure_transition_allowed
 from app.modules.users.actor import STAFF_ROLES, Actor
-from app.modules.users.models import PsychologistProfile, UserRole
+from app.modules.users.models import WHATSAPP_MODES, BookingMode, PsychologistProfile, UserRole
 from app.modules.users.service import UserService, build_user_service
 
 RULE_ENTITY = "availability_rule"
@@ -120,6 +120,14 @@ class CancellationWindowClosedError(AppError):
 
 
 @dataclass(frozen=True)
+class PublicWhatsApp:
+    """What the frontend needs to build a wa.me link. A null message means its default."""
+
+    number: str
+    message: str | None
+
+
+@dataclass(frozen=True)
 class PublicProfile:
     """What anyone may see of a psychologist."""
 
@@ -131,6 +139,11 @@ class PublicProfile:
     timezone: str
     cancellation_window_hours: int
     services: Sequence[OfferedService]
+    booking_mode: BookingMode
+    # Only when the booking mode includes WhatsApp.
+    whatsapp: PublicWhatsApp | None
+    # The KVKK disclosure a visitor must acknowledge to book online.
+    kvkk_disclosure_version: str
 
 
 @dataclass(frozen=True)
@@ -263,6 +276,12 @@ def _staff_view(
         created_at=appointment.created_at,
         updated_at=appointment.updated_at,
     )
+
+
+def _public_whatsapp(profile: PsychologistProfile) -> PublicWhatsApp | None:
+    if profile.booking_mode not in WHATSAPP_MODES or profile.whatsapp_number is None:
+        return None
+    return PublicWhatsApp(number=profile.whatsapp_number, message=profile.whatsapp_message)
 
 
 def _booked_status(profile: PsychologistProfile) -> AppointmentStatus:
@@ -452,6 +471,9 @@ class SchedulingService:
             timezone=profile.timezone,
             cancellation_window_hours=profile.cancellation_window_hours,
             services=await self._catalog.list_offered_services(profile.user_id),
+            booking_mode=profile.booking_mode,
+            whatsapp=_public_whatsapp(profile),
+            kvkk_disclosure_version=self._settings.kvkk_disclosure_version,
         )
 
     async def get_public_slots(

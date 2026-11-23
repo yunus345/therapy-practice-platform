@@ -110,7 +110,8 @@
     "TWO_FACTOR_SETUP_REQUIRED": "Personel hesabı için önce iki adımlı doğrulama kurulmalıdır.",
     "TWO_FACTOR_STATE_INVALID": "Bu işlem, iki adımlı doğrulamanın şu anki durumuna uygun değil.",
     "VALIDATION_ERROR": "Lütfen girdiğiniz bilgileri kontrol edin.",
-    "WEAK_PASSWORD": "Şifre yeterince güçlü değil."
+    "WEAK_PASSWORD": "Şifre yeterince güçlü değil.",
+    "WHATSAPP_NUMBER_REQUIRED": "WhatsApp ile randevu için bir WhatsApp numarası girin."
   },
   "Common": {
     "requestFailed": "İstek tamamlanamadı."

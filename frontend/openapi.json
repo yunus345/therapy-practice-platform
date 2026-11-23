@@ -2811,6 +2811,16 @@
         ],
         "title": "BookingChannel"
       },
+      "BookingMode": {
+        "type": "string",
+        "enum": [
+          "online",
+          "whatsapp",
+          "both"
+        ],
+        "title": "BookingMode",
+        "description": "How visitors book: online with an email code, through WhatsApp, or either way."
+      },
       "CancellationReason": {
         "type": "string",
         "enum": [
@@ -3386,7 +3396,8 @@
           "TWO_FACTOR_SETUP_REQUIRED",
           "TWO_FACTOR_STATE_INVALID",
           "VALIDATION_ERROR",
-          "WEAK_PASSWORD"
+          "WEAK_PASSWORD",
+          "WHATSAPP_NUMBER_REQUIRED"
         ],
         "title": "ErrorCode",
         "description": "Every `error.code` the API can return. The frontend maps each one to Turkish text."
@@ -3888,6 +3899,31 @@
           "buffer_minutes": {
             "type": "integer",
             "title": "Buffer Minutes"
+          },
+          "booking_mode": {
+            "$ref": "#/components/schemas/BookingMode"
+          },
+          "whatsapp_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Number"
+          },
+          "whatsapp_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Message"
           }
         },
         "type": "object",
@@ -3904,7 +3940,10 @@
           "max_booking_advance_days",
           "cancellation_window_hours",
           "auto_confirm_bookings",
-          "buffer_minutes"
+          "buffer_minutes",
+          "booking_mode",
+          "whatsapp_number",
+          "whatsapp_message"
         ],
         "title": "ProfileResponse"
       },
@@ -3958,6 +3997,23 @@
             },
             "type": "array",
             "title": "Services"
+          },
+          "booking_mode": {
+            "$ref": "#/components/schemas/BookingMode"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicWhatsAppResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kvkk_disclosure_version": {
+            "type": "string",
+            "title": "Kvkk Disclosure Version"
           }
         },
         "type": "object",
@@ -3969,10 +4025,38 @@
           "bio",
           "timezone",
           "cancellation_window_hours",
-          "services"
+          "services",
+          "booking_mode",
+          "whatsapp",
+          "kvkk_disclosure_version"
         ],
         "title": "PublicProfileResponse",
         "description": "An allow-list: a field reaches the public only by being named here."
+      },
+      "PublicWhatsAppResponse": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "message"
+        ],
+        "title": "PublicWhatsAppResponse"
       },
       "RegisterRequest": {
         "properties": {
@@ -4850,6 +4934,42 @@
               }
             ],
             "title": "Buffer Minutes"
+          },
+          "booking_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookingMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "whatsapp_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{7,14}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Number"
+          },
+          "whatsapp_message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\x00]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Message"
           }
         },
         "type": "object",

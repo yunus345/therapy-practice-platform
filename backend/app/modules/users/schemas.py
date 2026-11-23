@@ -8,7 +8,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, Str
 from pydantic_core import PydanticCustomError
 
 from app.core.schemas import PatchModel, PersonName, Phone, ProfileSlug, bounded_text
-from app.modules.users.models import UserRole
+from app.modules.users.models import BookingMode, UserRole
 
 MAX_BUFFER_MINUTES = 120
 # The database sets no upper limit here. These keep date arithmetic on the values in range.
@@ -41,6 +41,9 @@ def _ensure_known_timezone(value: str) -> str:
 
 ProfileTitle = Annotated[str, bounded_text(100)]
 ProfileBio = Annotated[str, bounded_text(5000)]
+# E.164: a plus sign, then the country code and number, 8 to 15 digits in all.
+WhatsAppNumber = Annotated[str, StringConstraints(pattern=r"^\+[1-9][0-9]{7,14}$")]
+WhatsAppMessage = Annotated[str, bounded_text(500)]
 Timezone = Annotated[str, StringConstraints(max_length=64), AfterValidator(_ensure_known_timezone)]
 
 
@@ -59,7 +62,7 @@ class AdminUserResponse(BaseModel):
 
 
 class UpdateProfileRequest(PatchModel):
-    nullable_fields = frozenset({"title", "bio", "phone"})
+    nullable_fields = frozenset({"title", "bio", "phone", "whatsapp_number", "whatsapp_message"})
 
     first_name: PersonName | None = None
     last_name: PersonName | None = None
@@ -73,6 +76,9 @@ class UpdateProfileRequest(PatchModel):
     cancellation_window_hours: int | None = Field(default=None, ge=0, le=MAX_POLICY_HOURS)
     auto_confirm_bookings: bool | None = None
     buffer_minutes: int | None = Field(default=None, ge=0, le=MAX_BUFFER_MINUTES)
+    booking_mode: BookingMode | None = None
+    whatsapp_number: WhatsAppNumber | None = None
+    whatsapp_message: WhatsAppMessage | None = None
 
 
 class ProfileResponse(BaseModel):
@@ -91,3 +97,6 @@ class ProfileResponse(BaseModel):
     cancellation_window_hours: int
     auto_confirm_bookings: bool
     buffer_minutes: int
+    booking_mode: BookingMode
+    whatsapp_number: str | None
+    whatsapp_message: str | None

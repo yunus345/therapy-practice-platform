@@ -856,6 +856,12 @@ export interface components {
          */
         BookingChannel: "online" | "staff";
         /**
+         * BookingMode
+         * @description How visitors book: online with an email code, through WhatsApp, or either way.
+         * @enum {string}
+         */
+        BookingMode: "online" | "whatsapp" | "both";
+        /**
          * CancellationReason
          * @enum {string}
          */
@@ -1071,7 +1077,7 @@ export interface components {
          * @description Every `error.code` the API can return. The frontend maps each one to Turkish text.
          * @enum {string}
          */
-        ErrorCode: "APPOINTMENT_NOT_STARTED" | "BAD_REQUEST" | "CANCELLATION_WINDOW_CLOSED" | "CANNOT_TARGET_SELF" | "CLIENT_HAS_ACTIVE_APPOINTMENTS" | "CSRF_INVALID" | "DATE_RANGE_INVALID" | "EMAIL_NOT_VERIFIED" | "EMAIL_TAKEN" | "FORBIDDEN" | "HTTP_ERROR" | "INTERNAL_ERROR" | "INVALID_BIRTH_DATE" | "INVALID_CODE" | "INVALID_CREDENTIALS" | "INVALID_STATUS_TRANSITION" | "INVALID_TIME_RANGE" | "INVALID_TOKEN" | "METHOD_NOT_ALLOWED" | "MFA_REQUIRED" | "NOT_AUTHENTICATED" | "NOT_FOUND" | "PSYCHOLOGIST_ID_REQUIRED" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "SLOT_TAKEN" | "SLOT_UNAVAILABLE" | "SLUG_TAKEN" | "TIME_OFF_CONFLICT" | "TWO_FACTOR_SETUP_REQUIRED" | "TWO_FACTOR_STATE_INVALID" | "VALIDATION_ERROR" | "WEAK_PASSWORD";
+        ErrorCode: "APPOINTMENT_NOT_STARTED" | "BAD_REQUEST" | "CANCELLATION_WINDOW_CLOSED" | "CANNOT_TARGET_SELF" | "CLIENT_HAS_ACTIVE_APPOINTMENTS" | "CSRF_INVALID" | "DATE_RANGE_INVALID" | "EMAIL_NOT_VERIFIED" | "EMAIL_TAKEN" | "FORBIDDEN" | "HTTP_ERROR" | "INTERNAL_ERROR" | "INVALID_BIRTH_DATE" | "INVALID_CODE" | "INVALID_CREDENTIALS" | "INVALID_STATUS_TRANSITION" | "INVALID_TIME_RANGE" | "INVALID_TOKEN" | "METHOD_NOT_ALLOWED" | "MFA_REQUIRED" | "NOT_AUTHENTICATED" | "NOT_FOUND" | "PSYCHOLOGIST_ID_REQUIRED" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "SLOT_TAKEN" | "SLOT_UNAVAILABLE" | "SLUG_TAKEN" | "TIME_OFF_CONFLICT" | "TWO_FACTOR_SETUP_REQUIRED" | "TWO_FACTOR_STATE_INVALID" | "VALIDATION_ERROR" | "WEAK_PASSWORD" | "WHATSAPP_NUMBER_REQUIRED";
         /**
          * ErrorResponse
          * @description The single shape of every error response.
@@ -1273,6 +1279,11 @@ export interface components {
             auto_confirm_bookings: boolean;
             /** Buffer Minutes */
             buffer_minutes: number;
+            booking_mode: components["schemas"]["BookingMode"];
+            /** Whatsapp Number */
+            whatsapp_number: string | null;
+            /** Whatsapp Message */
+            whatsapp_message: string | null;
         };
         /**
          * PublicProfileResponse
@@ -1295,6 +1306,17 @@ export interface components {
             cancellation_window_hours: number;
             /** Services */
             services: components["schemas"]["OfferedServiceResponse"][];
+            booking_mode: components["schemas"]["BookingMode"];
+            whatsapp: components["schemas"]["PublicWhatsAppResponse"] | null;
+            /** Kvkk Disclosure Version */
+            kvkk_disclosure_version: string;
+        };
+        /** PublicWhatsAppResponse */
+        PublicWhatsAppResponse: {
+            /** Number */
+            number: string;
+            /** Message */
+            message: string | null;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1609,6 +1631,11 @@ export interface components {
             auto_confirm_bookings?: boolean | null;
             /** Buffer Minutes */
             buffer_minutes?: number | null;
+            booking_mode?: components["schemas"]["BookingMode"] | null;
+            /** Whatsapp Number */
+            whatsapp_number?: string | null;
+            /** Whatsapp Message */
+            whatsapp_message?: string | null;
         };
         /** UpdateServiceRequest */
         UpdateServiceRequest: {
@@ -3418,9 +3445,10 @@ type ReadonlyArray<T> = [
 export const appointmentStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AppointmentStatus"]> = ["requested", "confirmed", "completed", "cancelled", "no_show"];
 export const appointmentWhenValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AppointmentWhen"]> = ["upcoming", "past", "all"];
 export const bookingChannelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BookingChannel"]> = ["online", "staff"];
+export const bookingModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BookingMode"]> = ["online", "whatsapp", "both"];
 export const cancellationReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CancellationReason"]> = ["client_request", "psychologist_request", "late_cancellation", "rescheduled", "other"];
 export const changeAppointmentStatusRequestStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChangeAppointmentStatusRequest"]["status"]> = ["confirmed", "completed", "cancelled", "no_show"];
 export const changeAppointmentStatusRequestCancellation_reasonAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChangeAppointmentStatusRequest"]["cancellation_reason"]> = ["client_request", "psychologist_request", "late_cancellation", "other"];
 export const deliveryModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeliveryMode"]> = ["in_person", "online"];
-export const errorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ErrorCode"]> = ["APPOINTMENT_NOT_STARTED", "BAD_REQUEST", "CANCELLATION_WINDOW_CLOSED", "CANNOT_TARGET_SELF", "CLIENT_HAS_ACTIVE_APPOINTMENTS", "CSRF_INVALID", "DATE_RANGE_INVALID", "EMAIL_NOT_VERIFIED", "EMAIL_TAKEN", "FORBIDDEN", "HTTP_ERROR", "INTERNAL_ERROR", "INVALID_BIRTH_DATE", "INVALID_CODE", "INVALID_CREDENTIALS", "INVALID_STATUS_TRANSITION", "INVALID_TIME_RANGE", "INVALID_TOKEN", "METHOD_NOT_ALLOWED", "MFA_REQUIRED", "NOT_AUTHENTICATED", "NOT_FOUND", "PSYCHOLOGIST_ID_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SLOT_TAKEN", "SLOT_UNAVAILABLE", "SLUG_TAKEN", "TIME_OFF_CONFLICT", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_STATE_INVALID", "VALIDATION_ERROR", "WEAK_PASSWORD"];
+export const errorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ErrorCode"]> = ["APPOINTMENT_NOT_STARTED", "BAD_REQUEST", "CANCELLATION_WINDOW_CLOSED", "CANNOT_TARGET_SELF", "CLIENT_HAS_ACTIVE_APPOINTMENTS", "CSRF_INVALID", "DATE_RANGE_INVALID", "EMAIL_NOT_VERIFIED", "EMAIL_TAKEN", "FORBIDDEN", "HTTP_ERROR", "INTERNAL_ERROR", "INVALID_BIRTH_DATE", "INVALID_CODE", "INVALID_CREDENTIALS", "INVALID_STATUS_TRANSITION", "INVALID_TIME_RANGE", "INVALID_TOKEN", "METHOD_NOT_ALLOWED", "MFA_REQUIRED", "NOT_AUTHENTICATED", "NOT_FOUND", "PSYCHOLOGIST_ID_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SLOT_TAKEN", "SLOT_UNAVAILABLE", "SLUG_TAKEN", "TIME_OFF_CONFLICT", "TWO_FACTOR_SETUP_REQUIRED", "TWO_FACTOR_STATE_INVALID", "VALIDATION_ERROR", "WEAK_PASSWORD", "WHATSAPP_NUMBER_REQUIRED"];
 export const userRoleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["UserRole"]> = ["admin", "psychologist", "client"];

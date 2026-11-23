@@ -18,6 +18,7 @@ from app.core.schemas import PatchModel, ProfileSlug, UtcDatetime, bounded_text
 from app.modules.catalog.models import DeliveryMode
 from app.modules.catalog.schemas import OfferedServiceResponse
 from app.modules.scheduling.models import AppointmentStatus, BookingChannel, CancellationReason
+from app.modules.users.models import BookingMode
 
 
 def _ensure_naive(value: time) -> time:
@@ -110,6 +111,13 @@ class TimeOffResponse(BaseModel):
     updated_at: datetime
 
 
+class PublicWhatsAppResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    number: str
+    message: str | None
+
+
 class PublicProfileResponse(BaseModel):
     """An allow-list: a field reaches the public only by being named here."""
 
@@ -123,6 +131,9 @@ class PublicProfileResponse(BaseModel):
     timezone: str
     cancellation_window_hours: int
     services: list[OfferedServiceResponse]
+    booking_mode: BookingMode
+    whatsapp: PublicWhatsAppResponse | None
+    kvkk_disclosure_version: str
 
 
 class SlotResponse(BaseModel):

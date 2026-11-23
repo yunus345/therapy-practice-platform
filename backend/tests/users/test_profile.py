@@ -3,13 +3,14 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.errors import NotFoundError
 from app.modules.audit.service import AuditAction
 from app.modules.users.actor import Actor, ForbiddenError
-from app.modules.users.models import PsychologistProfile, User, UserRole
+from app.modules.users.models import BookingMode, PsychologistProfile, User, UserRole
 from app.modules.users.profile_service import ProfileService, build_profile_service
 from app.modules.users.schemas import UpdateProfileRequest
 from tests.conftest import ClientFactory, UserFactory, audit_entries, log_in
@@ -27,6 +28,9 @@ CHANGES: dict[str, Any] = {
     "cancellation_window_hours": 48,
     "auto_confirm_bookings": True,
     "buffer_minutes": 10,
+    "booking_mode": "both",
+    "whatsapp_number": "+905321234567",
+    "whatsapp_message": "Merhaba, randevu almak istiyorum.",
 }
 NOT_NULLABLE = [
     "first_name",
@@ -38,6 +42,7 @@ NOT_NULLABLE = [
     "cancellation_window_hours",
     "auto_confirm_bookings",
     "buffer_minutes",
+    "booking_mode",
 ]
 
 
@@ -67,6 +72,9 @@ async def test_psychologist_reads_their_own_profile(
         "cancellation_window_hours": 24,
         "auto_confirm_bookings": False,
         "buffer_minutes": 0,
+        "booking_mode": "online",
+        "whatsapp_number": None,
+        "whatsapp_message": None,
     }
 
 
@@ -123,11 +131,12 @@ async def test_patch_ignores_fields_that_are_not_editable(
     assert await audit_entries(db_session, AuditAction.PROFILE_UPDATED) == []
 
 
-@pytest.mark.parametrize("field", ["title", "bio", "phone"])
+@pytest.mark.parametrize("field", ["title", "bio", "phone", "whatsapp_number", "whatsapp_message"])
 async def test_nullable_fields_can_be_cleared(
     api: httpx.AsyncClient, psychologist: User, db_session: AsyncSession, field: str
 ) -> None:
-    await api.patch("/staff/profile", json=CHANGES)
+    # Online only, so that the WhatsApp number may go as well.
+    await api.patch("/staff/profile", json=CHANGES | {"booking_mode": "online"})
 
     response = await api.patch("/staff/profile", json={field: None})
 
@@ -341,3 +350,56 @@ class TestProfileServiceWithoutARouter:
 
         with pytest.raises(NotFoundError):
             await service.get_own(actor)
+
+
+class TestBookingMode:
+    @pytest.mark.parametrize("mode", ["whatsapp", "both"])
+    async def test_a_whatsapp_mode_needs_a_number(
+        self, api: httpx.AsyncClient, psychologist: User, db_session: AsyncSession, mode: str
+    ) -> None:
+        response = await api.patch("/staff/profile", json={"booking_mode": mode})
+
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "WHATSAPP_NUMBER_REQUIRED"
+        assert (await load_profile(db_session, psychologist)).booking_mode == "online"
+
+    async def test_the_number_and_the_mode_may_arrive_together(
+        self, api: httpx.AsyncClient, psychologist: User
+    ) -> None:
+        response = await api.patch(
+            "/staff/profile", json={"booking_mode": "whatsapp", "whatsapp_number": "+905321234567"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["booking_mode"] == "whatsapp"
+
+    async def test_the_number_cannot_go_while_a_whatsapp_mode_uses_it(
+        self, api: httpx.AsyncClient, psychologist: User
+    ) -> None:
+        await api.patch(
+            "/staff/profile", json={"booking_mode": "both", "whatsapp_number": "+905321234567"}
+        )
+
+        response = await api.patch("/staff/profile", json={"whatsapp_number": None})
+
+        assert response.json()["error"]["code"] == "WHATSAPP_NUMBER_REQUIRED"
+
+    @pytest.mark.parametrize(
+        "number",
+        ["905321234567", "+05321234567", "+90 532 123 45 67", "+1234567", "+1234567890123456"],
+    )
+    async def test_the_number_must_be_e164(
+        self, api: httpx.AsyncClient, psychologist: User, number: str
+    ) -> None:
+        response = await api.patch("/staff/profile", json={"whatsapp_number": number})
+
+        assert response.status_code == 422
+
+    async def test_the_database_refuses_a_whatsapp_mode_without_a_number(
+        self, psychologist: User, db_session: AsyncSession
+    ) -> None:
+        profile = await load_profile(db_session, psychologist)
+        profile.booking_mode = BookingMode.BOTH
+
+        with pytest.raises(IntegrityError):
+            await db_session.flush()

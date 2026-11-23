@@ -10,7 +10,7 @@ from app.modules.catalog.models import Service
 from app.modules.clients.models import Client
 from app.modules.scheduling.models import AppointmentStatus, CancellationReason
 from app.modules.scheduling.repository import SchedulingRepository
-from app.modules.users.models import PsychologistProfile, User, UserRole
+from app.modules.users.models import BookingMode, PsychologistProfile, User, UserRole
 from tests.conftest import (
     UNKNOWN_ID,
     AppointmentFactory,
@@ -100,7 +100,39 @@ class TestPublicProfile:
                     "delivery_mode": "in_person",
                 }
             ],
+            "booking_mode": "online",
+            "whatsapp": None,
+            "kvkk_disclosure_version": "1.0",
         }
+
+    @pytest.mark.parametrize("mode", ["whatsapp", "both"])
+    async def test_it_shows_whatsapp_details_when_the_mode_uses_whatsapp(
+        self,
+        api: httpx.AsyncClient,
+        profile: PsychologistProfile,
+        db_session: AsyncSession,
+        mode: str,
+    ) -> None:
+        profile.whatsapp_number = "+905321112233"
+        profile.booking_mode = BookingMode(mode)
+        await db_session.commit()
+
+        response = await api.get(f"/public/psychologists/{profile.slug}")
+
+        assert response.json()["booking_mode"] == mode
+        assert response.json()["whatsapp"] == {"number": "+905321112233", "message": None}
+
+    async def test_it_hides_a_whatsapp_number_while_booking_is_online_only(
+        self, api: httpx.AsyncClient, profile: PsychologistProfile, db_session: AsyncSession
+    ) -> None:
+        profile.whatsapp_number = "+905321112233"
+        profile.whatsapp_message = "Merhaba"
+        await db_session.commit()
+
+        response = await api.get(f"/public/psychologists/{profile.slug}")
+
+        assert response.json()["whatsapp"] is None
+        assert "+905321112233" not in response.text
 
     async def test_it_reveals_no_contact_details_or_booking_internals(
         self,
