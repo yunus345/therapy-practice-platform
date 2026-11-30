@@ -5,10 +5,10 @@ Single source of truth for where the project stands. Every agent keeps this file
 ## Current status
 
 - **Phase:** 2 — Public website and psychologist panel (spec rewritten by the owner on 2026-11-23)
-- **Milestone:** M1 — Booking without accounts, in progress on branch `phase-2/m1-booking-without-accounts`. Backend additions (plan steps 1–5) are done and committed; the frontend (steps 6–8), the removal of client accounts (steps 9–11) and the docs (step 12) are next.
-- **Last updated:** 2026-11-23
-- **Next step:** after the owner reviews the interim report, continue with step 6 (remove the client screens, move staff screens under `/panel`).
-- **Waiting on owner:** review of the M1 interim report; add `BOOKING_CODE_SECRET` to the local `.env` (see `.env.example`); the `main` protection rule below (set by the owner).
+- **Milestone:** M1 — Booking without accounts, **on hold**. The backend additions (plan steps 1–5) are done and committed on branch `phase-2/m1-booking-without-accounts`, pushed to GitHub as a backup only: no pull request, not merged into `main`. The scope will be reassessed after the owner's needs-analysis meeting with the psychologist; online booking on the site may be dropped, and a shared calendar may take priority.
+- **Last updated:** 2026-11-30
+- **Next step:** wait for the owner's findings from the meeting and an updated spec in `docs/phases/`. Do not continue M1 (steps 6–12) until then.
+- **Waiting on owner:** the outcome of the needs-analysis meeting and the updated scope; add `BOOKING_CODE_SECRET` to the local `.env` if this branch is used (see `.env.example`); the `main` protection rule below (set by the owner).
 - **Workflow (owner-approved):** one branch per milestone, merged into `main` through a pull request once CI is green and the owner approves. No direct commits to `main`. CI runs on pushes to `main` and on pull requests.
 - **Proposed protection for `main`** (owner sets it in GitHub): require a pull request before merging; require the status checks `hygiene`, `frontend`, `backend` and `e2e` to pass, with the branch up to date; block force pushes and deletion; apply the rules to administrators too.
 - **Open questions:** none.
@@ -31,7 +31,7 @@ Single source of truth for where the project stands. Every agent keeps this file
 Done under the earlier, agent-written spec and partly superseded: frontend foundation, account screens, client portal.
 
 - [x] M0 — Stabilization
-- [ ] M1 — Booking without accounts
+- [ ] M1 — Booking without accounts (on hold: backend additions done; scope to be reassessed)
 - [ ] M2 — Site settings (backend)
 - [ ] M3 — Design direction (owner decision)
 - [ ] M4 — Public website
@@ -41,6 +41,11 @@ Done under the earlier, agent-written spec and partly superseded: frontend found
 ## Log
 
 Newest entries first.
+
+### 2026-11-30 — Phase 2 M1 on hold
+- Owner decision: stop M1 after the backend additions. The scope will be reassessed after a needs-analysis meeting with the psychologist; online booking may be dropped and a shared calendar may become the priority.
+- The branch `phase-2/m1-booking-without-accounts` was pushed as a backup; no pull request, not merged.
+- Owner decision: no actor column on `appointment_status_history` for now.
 
 ### 2026-11-23 — Phase 2 M1 backend additions (interim)
 - Profiles got the booking mode and WhatsApp settings; client records got an email notification preference (staff choose it; online bookings opt in).
